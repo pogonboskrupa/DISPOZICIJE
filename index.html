@@ -52,327 +52,444 @@ window.dispatchEvent(new Event('firebaseReady'));
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap');
-:root{
-  --bg:#0f1117;--surface:#181c25;--surface2:#1e2330;--border:#2a3040;
-  --accent:#c8a85a;--green:#6fba8a;--red:#e05a5a;--text:#dde3ee;--muted:#6b7590;
-}
-*{box-sizing:border-box;margin:0;padding:0;}
-body{background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:15px;min-height:100vh;}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-/* ── LOADER ── */
-#loader{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px;}
-#loader h2{font-family:'Syne',sans-serif;font-size:22px;color:var(--accent);}
-#loader p{font-size:13px;color:var(--muted);}
-.big-spinner{width:48px;height:48px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+/* ── TOKENS ─────────────────────────────────────────── */
+:root{
+  --bg:#f4f5f1; --surface:#ffffff; --surface-2:#f8f9f6; --surface-3:#eef0ea;
+  --border:#e2e5dc; --border-strong:#cfd4c7;
+  --text:#1b2119; --text-2:#4a5346; --muted:#7c8577;
+  --primary:#1f6b47; --primary-2:#185a3b; --primary-soft:#e3f1e8; --on-primary:#ffffff;
+  --ok:#2f8a57;   --ok-soft:#e4f4ea;
+  --warn:#b7791f; --warn-soft:#fbf0dc;
+  --bad:#c2413b;  --bad-soft:#fbe6e4;
+  --info:#3b6fd8; --info-soft:#e6eefc;
+  --done:#6b6f86; --done-soft:#ececf2;
+  --con:#2f7d5b;  --lis:#b06a1f;               /* četinari / lišćari */
+  --radius:14px; --radius-sm:9px;
+  --shadow:0 1px 2px rgba(20,30,15,.05),0 4px 16px rgba(20,30,15,.05);
+  --shadow-lg:0 20px 60px rgba(10,20,10,.25);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sidebar:248px;
+}
+[data-theme="dark"]{
+  --bg:#0e110e; --surface:#161a16; --surface-2:#1b201b; --surface-3:#222822;
+  --border:#2a312a; --border-strong:#3a433a;
+  --text:#e7ece4; --text-2:#b4bdb0; --muted:#7f897b;
+  --primary:#4fb985; --primary-2:#63c995; --primary-soft:#183324; --on-primary:#06140c;
+  --ok:#5cc08a;   --ok-soft:#173224;
+  --warn:#e0a84a; --warn-soft:#33281a;
+  --bad:#ec6b63;  --bad-soft:#3a1d1b;
+  --info:#7da2f0; --info-soft:#1c2540;
+  --done:#9ea2bb; --done-soft:#24252f;
+  --con:#5cc08a;  --lis:#e0a84a;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.6);
+}
+
+/* ── BASE ───────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;}
+button,input,select{font:inherit;color:inherit;}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+.muted{color:var(--muted);}
+[hidden]{display:none!important;}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── LOADER ─────────────────────────────────────────── */
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:1000;}
+.loader-box{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px;}
+.loader-logo{width:56px;height:56px;border-radius:16px;background:var(--primary);display:grid;place-items:center;font-size:28px;box-shadow:var(--shadow);}
+.loader-box h2{font-size:18px;font-weight:700;}
+.loader-box p{color:var(--muted);font-size:13px;max-width:360px;}
+.spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;}
+.spinner.lg{width:28px;height:28px;border-width:3px;color:var(--primary);}
 @keyframes spin{to{transform:rotate(360deg);}}
 
-/* ── HEADER ── */
-header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
-header h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:.04em;color:var(--accent);}
-header .sub{font-size:12px;color:var(--muted);margin-top:2px;}
-.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.date-badge{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:13px;color:var(--accent);}
-.online-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);display:inline-block;margin-right:4px;}
-.sync-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;}
-.sync-btn:hover{border-color:var(--accent);color:var(--accent);}
-.sync-btn.loading{opacity:.6;pointer-events:none;}
-.sync-status{font-size:12px;color:var(--muted);}
+/* ── SHELL ──────────────────────────────────────────── */
+.app{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh;}
+.sidebar{position:sticky;top:0;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 14px;gap:22px;}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px;}
+.brand-logo{width:38px;height:38px;border-radius:11px;background:var(--primary);display:grid;place-items:center;font-size:19px;}
+.brand b{display:block;font-size:15px;font-weight:800;letter-spacing:-.01em;}
+.brand span{font-size:12px;color:var(--muted);}
+.nav{display:flex;flex-direction:column;gap:2px;}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;border:none;background:none;cursor:pointer;color:var(--text-2);font-weight:500;text-align:left;transition:background .12s,color .12s;}
+.nav-item:hover{background:var(--surface-3);color:var(--text);}
+.nav-item.active{background:var(--primary-soft);color:var(--primary);font-weight:600;}
+.nav-item .short{display:none;}
+.nav-item .count{margin-left:auto;font-size:11px;font-weight:700;background:var(--bad);color:#fff;border-radius:999px;padding:1px 7px;}
+.sidebar-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 8px;font-size:12px;color:var(--muted);}
+.live{display:flex;align-items:center;gap:8px;}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:live 2s infinite;}
+@keyframes live{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent);}70%{box-shadow:0 0 0 7px transparent;}100%{box-shadow:0 0 0 0 transparent;}}
+.theme-toggle{display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;cursor:pointer;color:var(--text-2);font-size:12px;}
 
-/* ── LAYOUT ── */
-main{padding:20px 28px;max-width:1700px;}
-.tabs{display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid var(--border);}
-.tab{padding:11px 22px;background:none;border:none;color:var(--muted);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;}
-.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
-.tab:hover:not(.active){color:var(--text);}
-.panel{display:none;}.panel.active{display:block;}
+.content{min-width:0;display:flex;flex-direction:column;}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 32px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);}
+.topbar h1{font-size:21px;font-weight:800;letter-spacing:-.02em;}
+.topbar p{font-size:13px;color:var(--muted);margin-top:2px;}
+.topbar-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.sync-meta{font-size:12px;color:var(--muted);text-align:right;line-height:1.3;}
+main{padding:24px 32px 48px;max-width:1500px;width:100%;}
+.panel{display:none;animation:fade .18s ease;}
+.panel.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
 
-/* ── TABLE ── */
-.table-wrap{overflow:auto;max-height:calc(100vh - 300px);border:1px solid var(--border);border-radius:10px;}
-table{width:100%;border-collapse:collapse;font-size:14px;}
-thead{background:var(--surface2);position:sticky;top:0;z-index:2;}
-thead tr:first-child th{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:10px 8px 4px;border-bottom:1px solid var(--border);text-align:center;}
-thead tr:last-child th{font-size:12px;color:var(--muted);padding:4px 8px 10px;text-align:center;border-bottom:2px solid var(--border);}
-tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
-tbody tr:hover{background:var(--surface2);}
-tbody tr:nth-child(even){background:rgba(255,255,255,.012);}
-td{padding:8px 8px;text-align:center;color:var(--muted);white-space:nowrap;}
-td.kupac{text-align:left;font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:var(--text);min-width:150px;}
-td.pos{color:var(--green);font-weight:600;}
-td.neg{color:var(--red);font-weight:600;}
-td.warn{color:var(--accent);font-weight:600;}
+/* ── BUTTONS ────────────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:var(--radius-sm);border:1px solid transparent;cursor:pointer;font-weight:600;font-size:13.5px;white-space:nowrap;transition:background .12s,border-color .12s,color .12s,transform .05s;}
+.btn:active{transform:translateY(1px);}
+.btn:disabled,.btn.loading{opacity:.6;pointer-events:none;}
+.btn-primary{background:var(--primary);color:var(--on-primary);}
+.btn-primary:hover{background:var(--primary-2);}
+.btn-secondary{background:var(--surface);border-color:var(--border);color:var(--text);}
+.btn-secondary:hover{border-color:var(--border-strong);background:var(--surface-2);}
+.btn-danger-ghost{background:none;color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent);}
+.btn-danger-ghost:hover{background:var(--bad-soft);}
+.btn-sm{height:32px;padding:0 12px;font-size:12.5px;}
+.icon-btn{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;border:none;background:none;color:var(--muted);cursor:pointer;}
+.icon-btn:hover{background:var(--bad-soft);color:var(--bad);}
 
-/* ── CHIPS / BADGES ── */
-.bal-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;}
-.bal-ok{background:#1a2e22;color:var(--green);border:1px solid #3a6b4a;}
-.bal-warn{background:#2e2a1a;color:var(--accent);border:1px solid #6b5a3a;}
-.bal-neg{background:#2e1a1a;color:var(--red);border:1px solid #6b3a3a;}
-.badge{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:3px 9px;font-size:11px;color:var(--accent);font-weight:600;margin:2px 2px 2px 0;}
-.badge.green{background:#1a2e22;border-color:#3a6b4a;color:var(--green);}
-.badge.blue{background:#1a2038;border-color:#3a4a8a;color:#7a9af0;}
-.badge.gray{background:#1c1f28;border-color:var(--border);color:var(--muted);}
-.badge.red{background:#2e1a1a;border-color:#6b3a3a;color:var(--red);}
+/* ── KPI ────────────────────────────────────────────── */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;}
+.kpi-label{font-size:12px;font-weight:500;color:var(--muted);display:flex;align-items:center;gap:6px;}
+.kpi-value{font-size:24px;font-weight:700;letter-spacing:-.02em;}
+.kpi-value small{font-size:13px;font-weight:500;color:var(--muted);margin-left:3px;}
+.kpi-foot{font-size:12px;color:var(--muted);}
+.kpi.alert{border-color:color-mix(in srgb,var(--bad) 40%,var(--border));background:linear-gradient(0deg,var(--bad-soft),var(--surface));cursor:pointer;}
+.kpi.alert .kpi-value{color:var(--bad);}
 
-/* ── PROGRESS ── */
-.prog-wrap{background:var(--border);border-radius:4px;height:5px;margin-top:5px;overflow:hidden;}
-.prog-bar{height:100%;border-radius:4px;transition:width .4s;}
-.prog-ok{background:var(--green);}.prog-warn{background:var(--accent);}.prog-neg{background:var(--red);}
+/* ── TOOLBAR ────────────────────────────────────────── */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+.search{position:relative;flex:1;min-width:220px;max-width:380px;}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);}
+.search input{width:100%;height:38px;padding:0 12px 0 38px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);outline:none;}
+.search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+.seg{display:inline-flex;background:var(--surface-3);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap;}
+.seg button{border:none;background:none;padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:500;color:var(--text-2);cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:var(--shadow);}
+.seg .n{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.spacer{flex:1;}
 
-/* ── STATUS BAR ── */
-.status-bar{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;display:flex;gap:28px;margin-bottom:18px;flex-wrap:wrap;align-items:center;}
-.stat{display:flex;flex-direction:column;gap:3px;}
-.stat .sl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;}
-.stat .sv{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;}
-.sv.green{color:var(--green);}.sv.yellow{color:var(--accent);}.sv.red{color:var(--red);}
-.divider{width:1px;background:var(--border);align-self:stretch;}
+/* ── CHIPS ──────────────────────────────────────────── */
+.chip{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap;}
+.chip.ok{background:var(--ok-soft);color:var(--ok);}
+.chip.low,.chip.warn{background:var(--warn-soft);color:var(--warn);}
+.chip.over,.chip.bad{background:var(--bad-soft);color:var(--bad);}
+.chip.done{background:var(--done-soft);color:var(--done);}
+.chip.empty,.chip.neutral{background:var(--surface-3);color:var(--muted);}
+.chip.info{background:var(--info-soft);color:var(--info);}
+.chip.primary{background:var(--primary-soft);color:var(--primary);}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
 
-/* ── FORMS ── */
-.form-section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:24px;margin-bottom:20px;}
-.form-section h2{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--accent);margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--border);}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;}
-.form-group{display:flex;flex-direction:column;gap:5px;}
-.form-group label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
-.form-group input,.form-group select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:9px 12px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;outline:none;transition:border-color .15s;}
-.form-group input:focus,.form-group select:focus{border-color:var(--accent);}
-.form-group select option{background:var(--surface2);}
-.section-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:14px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--border);}
-.form-actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;}
+/* ── KUPAC CARDS ────────────────────────────────────── */
+.klist{display:flex;flex-direction:column;gap:14px;}
+.kcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.kcard-h{display:flex;align-items:center;gap:14px;padding:14px 18px;cursor:pointer;user-select:none;}
+.kcard-h:hover{background:var(--surface-2);}
+.avatar{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--primary-soft);color:var(--primary);flex:none;}
+.kcard-title{flex:1;min-width:0;}
+.kcard-title h3{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kcard-title span{font-size:12px;color:var(--muted);}
+.kcard-tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.chev{color:var(--muted);transition:transform .15s;}
+.kcard.collapsed .chev{transform:rotate(-90deg);}
+.kcard.collapsed .drows{display:none;}
+.drows{border-top:1px solid var(--border);}
+.drow{display:grid;grid-template-columns:minmax(170px,220px) 1fr 150px 36px;gap:18px;align-items:center;padding:14px 18px;border-top:1px solid var(--border);}
+.drow:first-child{border-top:none;}
+.dmeta b{font-family:var(--mono);font-size:13.5px;font-weight:600;}
+.dmeta div{font-size:12px;color:var(--muted);margin-top:2px;}
+.dstatus{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:11.5px;color:var(--muted);}
+.meters{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 18px;}
+.meter-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;margin-bottom:5px;}
+.meter-name{display:flex;align-items:center;gap:6px;color:var(--text-2);font-weight:500;}
+.grp{width:7px;height:7px;border-radius:2px;}
+.grp.con{background:var(--con);} .grp.lis{background:var(--lis);}
+.meter-val{font-size:12.5px;font-weight:600;}
+.meter-val i{font-style:normal;color:var(--muted);font-weight:400;}
+.track{height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden;}
+.fill{height:100%;border-radius:999px;transition:width .4s ease;}
+.fill.ok{background:var(--ok);} .fill.warn{background:var(--warn);} .fill.neg{background:var(--bad);width:100%!important;}
+.val-ok{color:var(--ok);} .val-warn{color:var(--warn);} .val-neg{color:var(--bad);}
 
-/* ── BUTTONS ── */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:6px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;letter-spacing:.05em;transition:all .15s;}
-.btn-primary{background:var(--accent);color:#111;}.btn-primary:hover{background:#d9b96a;}
-.btn-success{background:var(--green);color:#111;}.btn-success:hover{background:#85cc9e;}
-.btn-danger{background:var(--red);color:#fff;}.btn-danger:hover{background:#ee7070;}
-.btn-ghost{background:var(--surface2);border:1px solid var(--border);color:var(--text);}
-.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+/* ── FORMS ──────────────────────────────────────────── */
+.grid-2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:20px;align-items:start;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;}
+.card+.card{margin-top:16px;}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;}
+.card-h h2{font-size:15px;font-weight:700;}
+.card-h p{font-size:12.5px;color:var(--muted);margin-top:2px;}
+.sticky{position:sticky;top:92px;}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field.wide{grid-column:span 2;}
+.fields.qty-grid{grid-template-columns:repeat(4,minmax(0,1fr));}
+.field label{font-size:12px;font-weight:600;color:var(--text-2);}
+.field label .req{color:var(--bad);}
+.field input,.field select{height:40px;padding:0 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);outline:none;transition:border-color .12s,box-shadow .12s;width:100%;}
+.field input[type=number]{font-family:var(--mono);}
+.field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--surface);}
+.field input.over{border-color:var(--bad);box-shadow:0 0 0 3px var(--bad-soft);}
+.unit{position:relative;}
+.unit input{padding-right:38px;}
+.unit::after{content:'m³';position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none;}
+.group-title{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);margin:22px 0 12px;}
+.group-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.form-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;align-items:center;}
+.form-total{margin-left:auto;font-size:13px;color:var(--muted);}
+.form-total b{color:var(--text);}
+.alert-box{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--radius-sm);background:var(--bad-soft);color:var(--bad);font-size:13px;margin-top:14px;}
+.alert-box:empty{display:none;}
+.hint{font-size:12.5px;color:var(--muted);padding:12px 14px;background:var(--surface-2);border:1px dashed var(--border-strong);border-radius:var(--radius-sm);}
+.avail-list{display:flex;flex-direction:column;gap:14px;}
 
-/* ── SEARCH ── */
-.search-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
-.search-bar input{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:9px 16px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;outline:none;width:280px;}
-.search-bar input:focus{border-color:var(--accent);}
-.search-bar label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;}
+/* ── HISTORIJA ──────────────────────────────────────── */
+.day{margin-bottom:22px;}
+.day-h{display:flex;align-items:baseline;gap:10px;margin:0 4px 8px;}
+.day-h b{font-size:13px;font-weight:700;}
+.day-h span{font-size:12px;color:var(--muted);}
+.hlist{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.hrow{display:grid;grid-template-columns:minmax(180px,260px) 1fr auto;gap:16px;align-items:center;padding:12px 16px;border-top:1px solid var(--border);}
+.hrow:first-child{border-top:none;}
+.hrow.storno{opacity:.5;}
+.hrow.storno .qty{text-decoration:line-through;}
+.hwho b{font-weight:600;display:block;}
+.hwho .tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+.qtys{display:flex;gap:8px;flex-wrap:wrap;}
+.qty{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;}
+.qty span{color:var(--muted);}
+.qty b{font-family:var(--mono);font-weight:600;}
 
-/* ── AVAIL GRID ── */
-.avail-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:10px 0;}
-.avail-item{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;}
-.avail-item .al{font-size:11px;color:var(--muted);text-transform:uppercase;}
-.avail-item .av{font-size:18px;font-weight:700;margin-top:3px;}
-.avail-item .ao{font-size:11px;color:var(--muted);}
+/* ── EMPTY ──────────────────────────────────────────── */
+.empty{text-align:center;padding:56px 20px;color:var(--muted);background:var(--surface);border:1px dashed var(--border-strong);border-radius:var(--radius);}
+.empty .big{font-size:34px;margin-bottom:8px;}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px;}
 
-/* ── MODAL ── */
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;align-items:center;justify-content:center;}
+/* ── MODAL ──────────────────────────────────────────── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(10,15,10,.45);backdrop-filter:blur(3px);z-index:200;align-items:center;justify-content:center;padding:16px;}
 .modal-bg.open{display:flex;}
-.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;width:92%;max-width:600px;max-height:90vh;overflow-y:auto;}
-.modal h3{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--accent);margin-bottom:18px;}
+.modal{background:var(--surface);border-radius:18px;box-shadow:var(--shadow-lg);width:100%;max-width:480px;max-height:90vh;overflow:auto;animation:pop .16s ease;}
+@keyframes pop{from{opacity:0;transform:scale(.97);}to{opacity:1;transform:none;}}
+.modal-h{padding:20px 22px 0;}
+.modal-h h3{font-size:17px;font-weight:700;}
+.modal-b{padding:16px 22px;}
+.modal-f{padding:14px 22px 20px;display:flex;gap:10px;justify-content:flex-end;}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:13.5px;}
+.kv dt{color:var(--muted);}
+.kv dd{font-weight:600;text-align:right;}
+.kv-sep{grid-column:1/-1;height:1px;background:var(--border);margin:4px 0;}
 
-/* ── HISTORIJA CARD ── */
-.otprema-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 20px;display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;margin-bottom:8px;}
-.val-item{display:flex;flex-direction:column;gap:2px;}
-.val-item .vl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
-.val-item .vv{font-size:15px;color:var(--text);font-weight:500;}
+/* ── TOAST ──────────────────────────────────────────── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,80px);opacity:0;background:var(--text);color:var(--bg);border-radius:12px;padding:12px 18px;font-size:13.5px;font-weight:500;box-shadow:var(--shadow-lg);z-index:999;max-width:min(640px,calc(100vw - 32px));transition:transform .25s ease,opacity .25s ease;}
+.toast.show{transform:translate(-50%,0);opacity:1;}
+.toast.error{background:var(--bad);color:#fff;}
+.toast.success{background:var(--primary);color:var(--on-primary);}
 
-/* ── MISC ── */
-.empty-state{text-align:center;padding:50px 20px;color:var(--muted);}
-.empty-state .big{font-size:40px;margin-bottom:8px;}
-.empty-state p{font-family:'Syne',sans-serif;font-size:14px;}
-.del-disp-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:3px 8px;border-radius:4px;transition:all .1s;}
-.del-disp-btn:hover{color:var(--red);}
-.spinner-sm{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
-.toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 20px;font-size:14px;z-index:999;transform:translateY(60px);opacity:0;transition:all .3s;}
-.toast.show{transform:translateY(0);opacity:1;}
-.toast.success{border-color:var(--green);color:var(--green);}
-.toast.error{border-color:var(--red);color:var(--red);}
-.realtime-pulse{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 2s infinite;}
-@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+/* ── RESPONSIVE ─────────────────────────────────────── */
+@media (max-width:1100px){
+  .drow{grid-template-columns:1fr 36px;}
+  .drow .meters{grid-column:1/-1;grid-row:2;}
+  .drow .dstatus{grid-column:1/-1;grid-row:3;flex-direction:row;align-items:center;}
+  .grid-2{grid-template-columns:1fr;}
+  .sticky{position:static;}
+}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px;border-right:none;border-top:1px solid var(--border);z-index:50;gap:0;}
+  .brand,.sidebar-foot{display:none;}
+  .nav{flex-direction:row;flex:1;justify-content:space-around;}
+  .nav-item{flex-direction:column;gap:3px;font-size:11px;padding:7px 6px;flex:1;align-items:center;}
+  .nav-item{position:relative;}
+  .nav-item .full{display:none;} .nav-item .short{display:inline;}
+  .nav-item .count{position:absolute;top:2px;left:calc(50% + 6px);margin:0;}
+  .toast{bottom:84px;}
+  .fields.qty-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .topbar{padding:14px 16px;}
+  main{padding:16px 16px 96px;}
+  .field.wide{grid-column:span 1;}
+  .hrow{grid-template-columns:1fr;}
+  .kcard-tags .chip:not(:first-child){display:none;}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-broom" viewBox="0 0 24 24"><path d="M14 4 9 13M6 13h8l2 7H4z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+</svg>
 
 <!-- LOADER -->
 <div id="loader">
-  <div class="big-spinner"></div>
-  <h2>🌲 Pogon Gospodarenja</h2>
-  <p id="loaderMsg">Spajanje na Firebase...</p>
+  <div class="loader-box">
+    <div class="loader-logo">🌲</div>
+    <h2>Dispozicije</h2>
+    <div class="spinner lg"></div>
+    <p id="loaderMsg">Spajanje na Firebase...</p>
+  </div>
 </div>
 
-<header style="display:none" id="mainHeader">
-  <div>
-    <h1>🌲 POGON GOSPODARENJA – BOS. KRUPA</h1>
-    <div class="sub">
-      <span class="realtime-pulse"></span>
-      Realtime baza · svi korisnici vide iste podatke · automatska sinkronizacija otprema
+<div class="app" id="app" hidden>
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">🌲</div>
+      <div><b>Dispozicije</b><span>Pogon gospodarenja · Bos. Krupa</span></div>
     </div>
-  </div>
-  <div class="header-right">
-    <div id="syncStatus" class="sync-status">—</div>
-    <button class="sync-btn" id="syncBtn" onclick="syncSheet()">
-      <span class="spinner-sm" id="syncSpinner" style="display:none"></span>
-      🔄 Sinkroniziraj Sheet
-    </button>
-    <div class="date-badge" id="dateBadge"></div>
-  </div>
-</header>
+    <nav class="nav">
+      <button class="nav-item active" data-tab="pregled" onclick="switchTab('pregled')"><svg class="i"><use href="#i-grid"/></svg>Pregled</button>
+      <button class="nav-item" data-tab="nova" onclick="switchTab('nova')"><svg class="i"><use href="#i-plus"/></svg><span class="full">Nova dispozicija</span><span class="short">Nova</span></button>
+      <button class="nav-item" data-tab="otprema" onclick="switchTab('otprema')"><svg class="i"><use href="#i-truck"/></svg><span class="full">Ručna otprema</span><span class="short">Otprema</span></button>
+      <button class="nav-item" data-tab="historija" onclick="switchTab('historija')"><svg class="i"><use href="#i-clock"/></svg>Historija<span class="count" id="navOrphans" hidden></span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="live"><span class="live-dot"></span>Realtime baza · <span id="dateBadge"></span></div>
+      <button class="theme-toggle" onclick="toggleTheme()"><svg class="i"><use href="#i-moon"/></svg>Svijetla / tamna tema</button>
+    </div>
+  </aside>
 
-<main style="display:none" id="mainContent">
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('pregled')">📋 Dispozicije</button>
-    <button class="tab" onclick="switchTab('nova')">➕ Nova dispozicija</button>
-    <button class="tab" onclick="switchTab('otprema')">🚛 Ručna otprema</button>
-    <button class="tab" onclick="switchTab('historija')">📜 Historija otprema</button>
-  </div>
+  <div class="content">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Pregled dispozicija</h1>
+        <p id="pageSub">Stanje avansa po kupcu i sortimentu</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="sync-meta">Google Sheets<br><span id="syncStatus">—</span></div>
+        <button class="btn btn-primary" id="syncBtn" onclick="syncSheet()">
+          <span class="spinner" id="syncSpinner" hidden></span>
+          <svg class="i" id="syncIcon"><use href="#i-sync"/></svg>
+          Sinkroniziraj
+        </button>
+      </div>
+    </header>
 
-  <!-- PREGLED -->
-  <div id="tab-pregled" class="panel active">
-    <div class="status-bar" id="statusBar"></div>
-    <div class="search-bar">
-      <input type="text" id="searchInput" placeholder="Pretraži po kupcu ili ugovoru..." oninput="renderPregled()">
-      <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
-      <label><input type="checkbox" id="showZero" onchange="renderPregled()"> Prikaži iscrpljene</label>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th colspan="4"></th>
-            <th colspan="4" style="border-left:2px solid var(--border)">ČETINARI (raspoloživo / original)</th>
-            <th colspan="4" style="border-left:2px solid var(--border)">LIŠĆARI (raspoloživo / original)</th>
-            <th colspan="2"></th>
-          </tr>
-          <tr>
-            <th>KUPAC</th><th>BROJ</th><th>DATUM</th><th>UGOVOR</th>
-            <th style="border-left:2px solid var(--border)">Trupci Č</th>
-            <th>Rudno</th><th>Cel.Duga</th><th>Cel.Cij.</th>
-            <th style="border-left:2px solid var(--border)">Trupci L</th>
-            <th>F/L</th><th>Ogr.Cij.</th><th>Ogr.Dugi</th>
-            <th>STATUS</th><th></th>
-          </tr>
-        </thead>
-        <tbody id="pregledBody"></tbody>
-      </table>
-    </div>
-  </div>
+    <main>
+      <!-- PREGLED -->
+      <section id="tab-pregled" class="panel active">
+        <div class="kpis" id="statusBar"></div>
+        <div class="toolbar">
+          <div class="search">
+            <svg class="i"><use href="#i-search"/></svg>
+            <input type="text" id="searchInput" placeholder="Kupac, broj dispozicije ili ugovor..." oninput="renderPregled()">
+          </div>
+          <div class="seg" id="statusFilter"></div>
+          <div class="spacer"></div>
+          <button class="btn btn-secondary btn-sm" onclick="toggleAllKupci()" id="collapseBtn">Skupi sve</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()"><svg class="i"><use href="#i-download"/></svg>CSV</button>
+        </div>
+        <div class="klist" id="pregledList"></div>
+      </section>
 
-  <!-- NOVA DISPOZICIJA -->
-  <div id="tab-nova" class="panel">
-    <div class="form-section">
-      <h2>➕ Nova dispozicija / avansna uplata</h2>
-      <div class="form-grid">
-        <div class="form-group" style="grid-column:span 2">
-          <label>Kupac *</label>
-          <input type="text" id="n_kupac" placeholder="Naziv kupca" list="kupciList">
-          <datalist id="kupciList"></datalist>
+      <!-- NOVA DISPOZICIJA -->
+      <section id="tab-nova" class="panel">
+        <div class="card" style="max-width:980px">
+          <div class="card-h"><div><h2>Podaci o dispoziciji</h2><p>Avansna uplata kupca po ugovoru</p></div></div>
+          <div class="fields">
+            <div class="field wide">
+              <label>Kupac <span class="req">*</span></label>
+              <input type="text" id="n_kupac" placeholder="Naziv kupca" list="kupciList" autocomplete="off">
+              <datalist id="kupciList"></datalist>
+            </div>
+            <div class="field"><label>Broj dispozicije <span class="req">*</span></label><input type="text" id="n_broj" placeholder="npr. 131/26-T"></div>
+            <div class="field"><label>Datum</label><input type="date" id="n_datum"></div>
+            <div class="field wide"><label>Ugovor</label><input type="text" id="n_ugovor" placeholder="npr. 01-94-1/26"></div>
+          </div>
+          <div class="group-title"><span class="grp con"></span>Četinari</div>
+          <div class="fields qty-grid" id="novaCon"></div>
+          <div class="group-title"><span class="grp lis"></span>Lišćari</div>
+          <div class="fields qty-grid" id="novaLis"></div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="addDispozicija()">Spremi dispoziciju</button>
+            <button class="btn btn-secondary" onclick="clearNovaForm()">Poništi</button>
+            <div class="form-total">Ukupno: <b class="num" id="novaTotal">0,00</b> m³</div>
+          </div>
         </div>
-        <div class="form-group">
-          <label>Broj dispozicije *</label>
-          <input type="text" id="n_broj" placeholder="npr. 131/26-T">
-        </div>
-        <div class="form-group">
-          <label>Datum</label>
-          <input type="date" id="n_datum">
-        </div>
-        <div class="form-group" style="grid-column:span 2">
-          <label>Ugovor</label>
-          <input type="text" id="n_ugovor" placeholder="npr. 01-94-1/26">
-        </div>
-      </div>
-      <div class="section-label">🌲 ČETINARI</div>
-      <div class="form-grid">
-        <div class="form-group"><label>Trupci I-III (m³)</label><input type="number" id="n_tc" step="0.01" placeholder="0.00"></div>
-        <div class="form-group"><label>Rudno / RD (m³)</label><input type="number" id="n_rud" step="0.01" placeholder="0.00"></div>
-        <div class="form-group"><label>Cel. Duga (m³)</label><input type="number" id="n_cd" step="0.01" placeholder="0.00"></div>
-        <div class="form-group"><label>Cel. Cijepana (m³)</label><input type="number" id="n_cc" step="0.01" placeholder="0.00"></div>
-      </div>
-      <div class="section-label">🍂 LIŠĆARI</div>
-      <div class="form-grid">
-        <div class="form-group"><label>Trupci I-III (m³)</label><input type="number" id="n_tl" step="0.01" placeholder="0.00"></div>
-        <div class="form-group"><label>F/L L (m³)</label><input type="number" id="n_fl" step="0.01" placeholder="0.00"></div>
-        <div class="form-group"><label>Ogr. Cijepani (m³)</label><input type="number" id="n_oc" step="0.01" placeholder="0.00"></div>
-        <div class="form-group"><label>Ogr. Dugi (m³)</label><input type="number" id="n_od" step="0.01" placeholder="0.00"></div>
-      </div>
-      <div class="form-actions">
-        <button class="btn btn-primary" onclick="addDispozicija()">💾 Spremi u bazu</button>
-        <button class="btn btn-ghost" onclick="clearNovaForm()">✕ Poništi</button>
-      </div>
-    </div>
-  </div>
+      </section>
 
-  <!-- RUČNA OTPREMA -->
-  <div id="tab-otprema" class="panel">
-    <div class="form-section">
-      <h2>🚛 Ručni unos otpreme</h2>
-      <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">Otpreme iz Google Sheets se automatski povlače pritiskom na "Sinkroniziraj Sheet". Ova forma je za ručne unose koji nisu u bazi.</p>
-      <div class="form-grid">
-        <div class="form-group" style="grid-column:span 2">
-          <label>Kupac *</label>
-          <select id="o_kupac" onchange="loadKupacDisp()">
-            <option value="">— Odaberi kupca —</option>
-          </select>
+      <!-- RUČNA OTPREMA -->
+      <section id="tab-otprema" class="panel">
+        <div class="grid-2">
+          <div>
+            <div class="card">
+              <div class="card-h"><div><h2>Otprema</h2><p>Za otpreme koje nisu u Google Sheetu</p></div></div>
+              <div class="fields">
+                <div class="field wide">
+                  <label>Kupac <span class="req">*</span></label>
+                  <select id="o_kupac" onchange="loadKupacDisp()"><option value="">— Odaberi kupca —</option></select>
+                </div>
+                <div class="field wide">
+                  <label>Dispozicija <span class="req">*</span></label>
+                  <select id="o_disp" onchange="showAvail();chkAvail()"><option value="">— Odaberi dispoziciju —</option></select>
+                </div>
+                <div class="field"><label>Datum otpreme <span class="req">*</span></label><input type="date" id="o_datum"></div>
+                <div class="field"><label>Otpremnica br.</label><input type="text" id="o_broj" placeholder="npr. OTP-001"></div>
+              </div>
+              <div class="group-title"><span class="grp con"></span>Četinari</div>
+              <div class="fields qty-grid" id="otpCon"></div>
+              <div class="group-title"><span class="grp lis"></span>Lišćari</div>
+              <div class="fields qty-grid" id="otpLis"></div>
+              <div class="alert-box" id="oWarn"></div>
+              <div class="form-actions">
+                <button class="btn btn-primary" onclick="submitOtprema()">Potvrdi otpremu</button>
+                <button class="btn btn-secondary" onclick="clearOtprema()">Poništi</button>
+              </div>
+            </div>
+          </div>
+          <div class="card sticky">
+            <div class="card-h"><div><h2>Raspoloživo stanje</h2><p id="availSub">Odaberite dispoziciju</p></div></div>
+            <div id="availWrap" hidden><div class="avail-list" id="availGrid"></div></div>
+            <div class="hint" id="availHint">Nakon odabira dispozicije ovdje se prikazuje preostala količina po sortimentu. Polja koja prelaze stanje bit će označena.</div>
+          </div>
         </div>
-        <div class="form-group" style="grid-column:span 2">
-          <label>Dispozicija *</label>
-          <select id="o_disp" onchange="showAvail()">
-            <option value="">— Odaberi dispoziciju —</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Datum otpreme *</label>
-          <input type="date" id="o_datum">
-        </div>
-        <div class="form-group">
-          <label>Otpremnica br.</label>
-          <input type="text" id="o_broj" placeholder="npr. OTP-001">
-        </div>
-      </div>
-      <div id="availWrap" style="display:none;">
-        <div class="section-label">💰 Raspoloživo stanje</div>
-        <div class="avail-grid" id="availGrid"></div>
-      </div>
-      <div class="section-label">📦 Količine otpreme</div>
-      <div class="form-grid">
-        <div class="form-group"><label>Trupci Č (m³)</label><input type="number" id="o_tc" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>Rudno (m³)</label><input type="number" id="o_rud" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>Cel. Duga (m³)</label><input type="number" id="o_cd" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>Cel. Cij. (m³)</label><input type="number" id="o_cc" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>Trupci L (m³)</label><input type="number" id="o_tl" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>F/L (m³)</label><input type="number" id="o_fl" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>Ogr. Cij. (m³)</label><input type="number" id="o_oc" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-        <div class="form-group"><label>Ogr. Dugi (m³)</label><input type="number" id="o_od" step="0.01" placeholder="0.00" oninput="chkAvail()"></div>
-      </div>
-      <div id="oWarn" style="color:var(--red);font-size:13px;margin-top:10px;min-height:18px;"></div>
-      <div class="form-actions">
-        <button class="btn btn-success" onclick="submitOtprema()">✅ Potvrdi otpremu</button>
-        <button class="btn btn-ghost" onclick="clearOtprema()">✕ Poništi</button>
-      </div>
-    </div>
-  </div>
+      </section>
 
-  <!-- HISTORIJA -->
-  <div id="tab-historija" class="panel">
-    <div class="search-bar">
-      <input type="text" id="hSearch" placeholder="Pretraži po kupcu, datumu..." oninput="renderHistorija()">
-      <label><input type="checkbox" id="hOnlySheet" onchange="renderHistorija()"> Samo iz Google Sheets</label>
-      <label><input type="checkbox" id="hOnlyManual" onchange="renderHistorija()"> Samo ručne</label>
-      <label><input type="checkbox" id="hOnlyOrphan" onchange="renderHistorija()"> Samo neusklađene</label>
-      <button class="btn btn-ghost" onclick="rematchOrphans()">🔗 Prepoveži neusklađene</button>
-      <button class="btn btn-ghost" onclick="cleanLegacyDuplicates()">🧹 Očisti stare duplikate</button>
-    </div>
-    <div id="historijaList"></div>
+      <!-- HISTORIJA -->
+      <section id="tab-historija" class="panel">
+        <div class="toolbar">
+          <div class="search">
+            <svg class="i"><use href="#i-search"/></svg>
+            <input type="text" id="hSearch" placeholder="Kupac, otpremnica, datum..." oninput="renderHistorija()">
+          </div>
+          <div class="seg" id="sourceFilter"></div>
+          <div class="spacer"></div>
+          <button class="btn btn-secondary btn-sm" onclick="rematchOrphans()"><svg class="i"><use href="#i-link"/></svg>Prepoveži neusklađene</button>
+          <button class="btn btn-secondary btn-sm" onclick="cleanLegacyDuplicates()"><svg class="i"><use href="#i-broom"/></svg>Očisti stare duplikate</button>
+        </div>
+        <div id="historijaList"></div>
+      </section>
+    </main>
   </div>
-</main>
+</div>
 
 <!-- CONFIRM MODAL -->
-<div class="modal-bg" id="confirmModal">
-  <div class="modal">
-    <h3>⚠️ Potvrda otpreme</h3>
-    <div id="confirmText" style="color:var(--muted);margin-bottom:18px;line-height:1.8;font-size:14px;"></div>
-    <div style="display:flex;gap:10px;">
-      <button class="btn btn-success" onclick="confirmOtprema()">✅ Potvrdi</button>
-      <button class="btn btn-ghost" onclick="closeModal()">Odustani</button>
+<div class="modal-bg" id="confirmModal" onclick="if(event.target===this)closeModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-h"><h3 id="confirmTitle">Potvrda otpreme</h3></div>
+    <div class="modal-b" id="confirmText"></div>
+    <div class="modal-f">
+      <button class="btn btn-secondary" onclick="closeModal()">Odustani</button>
+      <button class="btn btn-primary" onclick="confirmOtprema()">Potvrdi otpremu</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // ═══════════════════════════════════════════════════════
@@ -534,11 +651,9 @@ async function initFirebase() {
       snap.docs.forEach(d => { if (d.id === 'sync') updateSyncStatus(d.data().lastSync); });
     }, () => {});
 
-    document.getElementById('loader').style.display = 'none';
-    document.getElementById('mainHeader').style.display = 'flex';
-    document.getElementById('mainContent').style.display = 'block';
-    document.getElementById('dateBadge').textContent =
-      new Date().toLocaleDateString('bs-BA', {day:'2-digit', month:'2-digit', year:'numeric'});
+    document.getElementById('loader').hidden = true;
+    document.getElementById('app').hidden = false;
+    document.getElementById('dateBadge').textContent = fmtDate(localISO());
   } catch (e) {
     console.error(e);
     setLoader('❌ Greška pri učitavanju baze: ' + e.message + ' (provjerite Firestore pravila i internet)');
@@ -594,98 +709,167 @@ function balStatus(disp) {
 }
 
 // ═══════════════════════════════════════════════════════
-//  RENDER – PREGLED
+//  UI KONSTANTE & FORMATIRANJE
 // ═══════════════════════════════════════════════════════
-function fmtBal(bal, orig) {
-  const o = r2(orig || 0);
-  if (o === 0) return '';
-  const v   = r2(bal) + 0;
-  const pct = Math.max(0, Math.min(100, v / o * 100));
-  const lvl = v < -EPS ? 'neg' : v < o * LOW_RATIO ? 'warn' : 'pos';
-  return `<span class="${lvl}" style="font-size:15px;font-weight:600">${v}</span>
-          <div class="prog-wrap"><div class="prog-bar prog-${lvl === 'pos' ? 'ok' : lvl}" style="width:${pct}%"></div></div>
-          <div style="font-size:11px;color:var(--muted)">${v}/${o}</div>`;
-}
-
-const ST_CHIPS = {
-  ok:    '<span class="bal-chip bal-ok">✓ OK</span>',
-  low:   '<span class="bal-chip bal-warn">⚠ Malo</span>',
-  done:  '<span class="bal-chip" style="background:#1a1a2e;border:1px solid #3a3a6a;color:#7a7aaa">≈ Iscrpljeno</span>',
-  over:  '<span class="bal-chip bal-neg">⛔ Prekoračeno</span>',
-  empty: '<span class="bal-chip" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">—</span>',
+const GROUPS = { con: ['tc','rud','cd','cc'], lis: ['tl','fl','oc','od'] };
+const GROUP_OF = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, fs]) => fs.map(f => [f, g])));
+const FL_LONG = {
+  tc:'Trupci I–III', rud:'Rudno / RD', cd:'Celuloza duga', cc:'Celuloza cijepana',
+  tl:'Trupci I–III', fl:'F/L L', oc:'Ogrjev cijepani', od:'Ogrjev dugi',
+};
+const STATUS_META = {
+  ok:    { label:'OK',           cls:'ok'    },
+  low:   { label:'Malo',         cls:'low'   },
+  over:  { label:'Prekoračeno',  cls:'over'  },
+  done:  { label:'Iscrpljeno',   cls:'done'  },
+  empty: { label:'Bez količina', cls:'empty' },
+};
+const STATUS_RANK = { over: 0, low: 1, ok: 2, done: 3, empty: 4 };
+const PAGE_META = {
+  pregled:   ['Pregled dispozicija', 'Stanje avansa po kupcu i sortimentu'],
+  nova:      ['Nova dispozicija',    'Evidentiranje avansne uplate'],
+  otprema:   ['Ručna otprema',       'Unos otpreme koja nije u Google Sheetu'],
+  historija: ['Historija otprema',   'Sve otpreme iz Sheeta i ručni unosi'],
 };
 
+// Ručno formatiranje (1.234,56): bs-BA locale nije dostupan u svim browserima
+const fmtN = n => {
+  const v = r2(n) + 0;
+  const [i, d] = Math.abs(v).toFixed(2).split('.');
+  return (v < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d;
+};
+const chip  = (st, extra = '') => `<span class="chip ${STATUS_META[st].cls}"><span class="dot"></span>${STATUS_META[st].label}${extra}</span>`;
+const initials = s => String(s || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const levelOf  = (bal, orig) => bal < -EPS ? 'neg' : bal < orig * LOW_RATIO ? 'warn' : 'ok';
+const sumQty   = arr => arr.reduce((s, x) => s + FIELDS.reduce((t, f) => t + (Number(x[f]) || 0), 0), 0);
+
+let statusFilter = 'active';     // active | low | over | done | all
+let sourceFilter = 'all';        // all | sheet | manual | orphan
+const collapsed  = new Set();
+
+function meter(f, bal, orig) {
+  const lvl = levelOf(bal, orig);
+  const pct = Math.max(0, Math.min(100, bal / orig * 100));
+  return `<div class="meter">
+    <div class="meter-top">
+      <span class="meter-name"><span class="grp ${GROUP_OF[f]}"></span>${FL[f]}</span>
+      <span class="meter-val num val-${lvl}">${fmtN(bal)} <i>/ ${fmtN(orig)}</i></span>
+    </div>
+    <div class="track"><div class="fill ${lvl}" style="width:${pct}%"></div></div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER – PREGLED
+// ═══════════════════════════════════════════════════════
+function matchesStatus(filter, st) {
+  if (filter === 'all')    return true;
+  if (filter === 'active') return st === 'ok' || st === 'low' || st === 'over';
+  return st === filter;
+}
+const passesStatus = st => matchesStatus(statusFilter, st);
+
+function renderStatusFilter(counts) {
+  const opts = [['active','Aktivne'],['low','Malo'],['over','Prekoračeno'],['done','Iscrpljene'],['all','Sve']];
+  document.getElementById('statusFilter').innerHTML = opts.map(([k, l]) =>
+    `<button class="${statusFilter === k ? 'on' : ''}" onclick="setStatusFilter('${k}')">${l}<span class="n">${counts[k] ?? 0}</span></button>`
+  ).join('');
+}
+function setStatusFilter(k) { statusFilter = k; renderPregled(); }
+
 function renderPregled() {
-  const search   = (document.getElementById('searchInput')?.value || '').toLowerCase();
-  const showZero = document.getElementById('showZero')?.checked;
-  const body     = document.getElementById('pregledBody');
-  if (!body) return;
+  const list = document.getElementById('pregledList');
+  if (!list) return;
+  const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
+
+  const rows = dispozicije
+    .filter(d => [d.kupac, d.ugovor, d.broj].some(x => (x || '').toLowerCase().includes(search)))
+    .map(d => ({ d, st: balStatus(d), bal: getBalance(d) }));
+
+  const counts = { all: rows.length, active: 0, low: 0, over: 0, done: 0 };
+  rows.forEach(({ st }) => {
+    if (matchesStatus('active', st)) counts.active++;
+    if (st in counts) counts[st]++;
+  });
+  renderStatusFilter(counts);
 
   const grouped = {};
-  dispozicije.forEach(d => {
-    const hit = [d.kupac, d.ugovor, d.broj].some(x => (x || '').toLowerCase().includes(search));
-    if (!hit) return;
-    const st = balStatus(d);
-    if (!showZero && (st === 'done' || st === 'empty')) return;
-    (grouped[d.kupac] = grouped[d.kupac] || []).push({ d, st });
-  });
+  rows.filter(r => passesStatus(r.st)).forEach(r => (grouped[r.d.kupac] = grouped[r.d.kupac] || []).push(r));
+  const kupci = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'bs'));
 
-  let html = '';
-  Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'bs')).forEach(kupac => {
-    grouped[kupac].forEach(({ d, st }, i) => {
-      const bal    = getBalance(d);
-      const oCount = otpreme.filter(o => isActive(o) && o.disp_id === d.id).length;
-      const cell   = (f, border) =>
-        `<td${border ? ' style="border-left:2px solid var(--border)"' : ''}>${d[f] ? fmtBal(bal[f], d[f]) : ''}</td>`;
-      html += `<tr>
-        <td class="kupac">${i === 0 ? esc(kupac) : ''}</td>
-        <td style="font-size:15px">${esc(d.broj)}</td>
-        <td style="font-size:15px">${fmtDate(d.datum)}</td>
-        <td style="font-size:15px;color:var(--muted)">${esc(d.ugovor)}</td>
-        ${cell('tc', true)}${cell('rud')}${cell('cd')}${cell('cc')}
-        ${cell('tl', true)}${cell('fl')}${cell('oc')}${cell('od')}
-        <td>${ST_CHIPS[st] || ''} ${oCount > 0 ? `<span style="font-size:11px;color:var(--muted)">(${oCount} otp.)</span>` : ''}</td>
-        <td><button class="del-disp-btn" data-id="${esc(d.id)}" onclick="deleteDisp(this.dataset.id)" title="Obriši">🗑</button></td>
-      </tr>`;
-    });
-  });
+  list.innerHTML = kupci.map(kupac => {
+    const items  = grouped[kupac];
+    const worst  = items.reduce((w, r) => STATUS_RANK[r.st] < STATUS_RANK[w] ? r.st : w, 'empty');
+    const otpCnt = items.reduce((s, r) => s + otpreme.filter(o => isActive(o) && o.disp_id === r.d.id).length, 0);
+    const isCol  = collapsed.has(kupac);
+    const drows  = items.map(({ d, st, bal }) => {
+      const active = FIELDS.filter(f => (d[f] || 0) > 0);
+      const n = otpreme.filter(o => isActive(o) && o.disp_id === d.id).length;
+      return `<div class="drow">
+        <div class="dmeta"><b>${esc(d.broj)}</b><div>${fmtDate(d.datum)}${d.ugovor ? ' · ' + esc(d.ugovor) : ''}</div></div>
+        <div class="meters">${active.map(f => meter(f, bal[f], d[f])).join('') || '<span class="muted">Bez količina</span>'}</div>
+        <div class="dstatus">${chip(st)}<span>${n ? `${n} otprem${n === 1 ? 'a' : 'e'}` : 'bez otprema'}</span></div>
+        <button class="icon-btn" data-id="${esc(d.id)}" onclick="deleteDisp(this.dataset.id)" title="Obriši dispoziciju" aria-label="Obriši dispoziciju"><svg class="i"><use href="#i-trash"/></svg></button>
+      </div>`;
+    }).join('');
+    return `<article class="kcard${isCol ? ' collapsed' : ''}">
+      <header class="kcard-h" data-k="${esc(kupac)}" onclick="toggleKupac(this.dataset.k)">
+        <div class="avatar">${esc(initials(kupac))}</div>
+        <div class="kcard-title"><h3>${esc(kupac)}</h3><span>${items.length} dispozicij${items.length === 1 ? 'a' : 'e'} · ${otpCnt} otprema</span></div>
+        <div class="kcard-tags">${chip(worst)}</div>
+        <svg class="i chev"><use href="#i-chev"/></svg>
+      </header>
+      <div class="drows">${drows}</div>
+    </article>`;
+  }).join('') || `<div class="empty"><div class="big">📭</div><b>Nema dispozicija</b>Promijenite filter ili pretragu.</div>`;
 
-  body.innerHTML = html ||
-    `<tr><td colspan="14"><div class="empty-state"><div class="big">📭</div><p>Nema dispozicija</p></div></td></tr>`;
+  document.getElementById('collapseBtn').textContent = kupci.length && kupci.every(k => collapsed.has(k)) ? 'Raširi sve' : 'Skupi sve';
   renderStatusBar();
+}
+
+function toggleKupac(k) { collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); renderPregled(); }
+function toggleAllKupci() {
+  const kupci = [...new Set(dispozicije.map(d => d.kupac))];
+  const allCol = kupci.every(k => collapsed.has(k));
+  kupci.forEach(k => allCol ? collapsed.delete(k) : collapsed.add(k));
+  renderPregled();
 }
 
 function renderStatusBar() {
   const sb = document.getElementById('statusBar');
   if (!sb) return;
-  const kupci = new Set(dispozicije.map(d => d.kupac)).size;
-  const sum = (arr, src) => arr.reduce((s, x) => s + FIELDS.reduce((t, f) => t + (Number(x[f]) || 0), 0), 0);
-
   const active  = otpreme.filter(isActive);
   const linked  = active.filter(o => !isOrphan(o));
   const orphans = active.filter(isOrphan);
-  const tO = sum(dispozicije);
-  const tS = sum(linked);
-  const tB = tO - tS;
-  const sheetOtp  = active.filter(o => o.source === 'sheet').length;
-  const manualOtp = active.filter(o => o.source !== 'sheet').length;
-  const orphanQty = sum(orphans);
+  const tO = sumQty(dispozicije), tS = sumQty(linked), tB = tO - tS;
+  const pct = tO > 0 ? Math.max(0, Math.min(100, tB / tO * 100)) : 0;
+  const sheetN  = active.filter(o => o.source === 'sheet').length;
+  const kupci   = new Set(dispozicije.map(d => d.kupac)).size;
+  const lvl = tB < 0 ? 'neg' : tB < tO * 0.1 ? 'warn' : 'ok';
+
+  const nav = document.getElementById('navOrphans');
+  nav.hidden = !orphans.length;
+  nav.textContent = orphans.length;
+
   sb.innerHTML = `
-    <div class="stat"><div class="sl">Dispozicija</div><div class="sv yellow">${dispozicije.length}</div></div>
-    <div class="divider"></div>
-    <div class="stat"><div class="sl">Kupaca</div><div class="sv yellow">${kupci}</div></div>
-    <div class="divider"></div>
-    <div class="stat"><div class="sl">Ukupno avans</div><div class="sv yellow">${tO.toFixed(2)} m³</div></div>
-    <div class="divider"></div>
-    <div class="stat"><div class="sl">Isporučeno</div><div class="sv red">${tS.toFixed(2)} m³</div></div>
-    <div class="divider"></div>
-    <div class="stat"><div class="sl">Raspoloživo</div><div class="sv ${tB < 0 ? 'red' : tB < tO * 0.1 ? 'yellow' : 'green'}">${tB.toFixed(2)} m³</div></div>
-    <div class="divider"></div>
-    <div class="stat"><div class="sl">Otpreme Sheet</div><div class="sv" style="color:#7a9af0">${sheetOtp}</div></div>
-    <div class="divider"></div>
-    <div class="stat"><div class="sl">Ručne otpreme</div><div class="sv yellow">${manualOtp}</div></div>
-    ${orphans.length ? `<div class="divider"></div>
-    <div class="stat"><div class="sl">Neusklađeno</div><div class="sv red">${orphans.length} · ${orphanQty.toFixed(2)} m³</div></div>` : ''}`;
+    <div class="kpi"><div class="kpi-label">Ukupno avans</div><div class="kpi-value num">${fmtN(tO)}<small>m³</small></div><div class="kpi-foot">${dispozicije.length} dispozicija · ${kupci} kupaca</div></div>
+    <div class="kpi"><div class="kpi-label">Isporučeno</div><div class="kpi-value num">${fmtN(tS)}<small>m³</small></div><div class="kpi-foot">${linked.length} povezanih otprema</div></div>
+    <div class="kpi"><div class="kpi-label">Raspoloživo</div><div class="kpi-value num val-${lvl}">${fmtN(tB)}<small>m³</small></div>
+      <div class="track"><div class="fill ${lvl}" style="width:${pct}%"></div></div></div>
+    <div class="kpi"><div class="kpi-label">Otpreme</div><div class="kpi-value num">${active.length}</div><div class="kpi-foot">${sheetN} iz Sheeta · ${active.length - sheetN} ručno</div></div>
+    ${orphans.length ? `<div class="kpi alert" onclick="sourceFilter='orphan';switchTab('historija')">
+      <div class="kpi-label"><svg class="i"><use href="#i-alert"/></svg>Neusklađeno</div>
+      <div class="kpi-value num">${orphans.length}</div><div class="kpi-foot">${fmtN(sumQty(orphans))} m³ · klikni za pregled</div></div>` : ''}`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  QTY INPUTI (dijeljeno: nova dispozicija i otprema)
+// ═══════════════════════════════════════════════════════
+function buildQtyInputs(prefix, conId, lisId, oninput) {
+  const html = fs_ => fs_.map(f => `<div class="field"><label for="${prefix}${f}">${FL_LONG[f]}</label>
+    <div class="unit"><input type="number" id="${prefix}${f}" step="0.01" min="0" placeholder="0,00" inputmode="decimal" oninput="${oninput}"></div></div>`).join('');
+  document.getElementById(conId).innerHTML = html(GROUPS.con);
+  document.getElementById(lisId).innerHTML = html(GROUPS.lis);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -695,7 +879,13 @@ function renderNova() {
   const dl    = document.getElementById('kupciList');
   const kupci = [...new Set(dispozicije.map(d => d.kupac))].sort((a, b) => a.localeCompare(b, 'bs'));
   if (dl) dl.innerHTML = kupci.map(k => `<option value="${esc(k)}">`).join('');
-  document.getElementById('n_datum').value = localISO();
+  if (!document.getElementById('n_datum').value) document.getElementById('n_datum').value = localISO();
+  updateNovaTotal();
+}
+
+function updateNovaTotal() {
+  const t = FIELDS.reduce((s, f) => s + (parseFloat(document.getElementById('n_' + f).value) || 0), 0);
+  document.getElementById('novaTotal').textContent = fmtN(t);
 }
 
 // Čita količine iz forme s prefiksom; null ako je neka negativna
@@ -713,9 +903,9 @@ function addDispozicija() {
   return guarded(async () => {
     const kupac = document.getElementById('n_kupac').value.trim();
     const broj  = document.getElementById('n_broj').value.trim();
-    if (!kupac || !broj) { showToast('Kupac i broj su obavezni!', 'error'); return; }
+    if (!kupac || !broj) { showToast('Kupac i broj su obavezni', 'error'); return; }
     const qty = readQty('n_');
-    if (!qty) { showToast('Količine ne mogu biti negativne!', 'error'); return; }
+    if (!qty) { showToast('Količine ne mogu biti negativne', 'error'); return; }
     const dup = dispozicije.find(d => normName(d.kupac) === normName(kupac) && d.broj === broj);
     if (dup && !confirm(`Dispozicija ${broj} za ${kupac} već postoji. Dodati svejedno?`)) return;
     const d = {
@@ -727,7 +917,7 @@ function addDispozicija() {
     };
     await fbSetDisp(d);
     clearNovaForm();
-    showToast(`✅ Dispozicija "${broj}" za "${kupac}" dodana!`, 'success');
+    showToast(`Dispozicija ${broj} za ${kupac} je spremljena`, 'success');
     switchTab('pregled');
   }, 'Spremanje dispozicije');
 }
@@ -736,14 +926,17 @@ function clearNovaForm() {
   ['n_kupac','n_broj','n_ugovor', ...FIELDS.map(f => 'n_' + f)]
     .forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('n_datum').value = localISO();
+  updateNovaTotal();
 }
 
 function deleteDisp(id) {
   return guarded(async () => {
+    const d = dispozicije.find(x => x.id === id);
     const n = otpreme.filter(o => isActive(o) && o.disp_id === id).length;
+    const name = d ? `${d.broj} (${d.kupac})` : '';
     const msg = n
-      ? `Obriši dispoziciju? ${n} otprema(a) ostaje u historiji kao neusklađeno (možete ih kasnije ponovo povezati).`
-      : 'Obriši dispoziciju?';
+      ? `Obrisati dispoziciju ${name}?\n\n${n} otprema(e) ostaje u historiji kao neusklađeno – možete ih kasnije ponovo povezati.`
+      : `Obrisati dispoziciju ${name}?`;
     if (!confirm(msg)) return;
     await fbDelDisp(id);
     showToast('Dispozicija obrisana', 'success');
@@ -755,10 +948,12 @@ function deleteDisp(id) {
 // ═══════════════════════════════════════════════════════
 function renderOtprema() {
   const sel   = document.getElementById('o_kupac');
+  const cur   = sel.value;
   const kupci = [...new Set(dispozicije.map(d => d.kupac))].sort((a, b) => a.localeCompare(b, 'bs'));
   sel.innerHTML = '<option value="">— Odaberi kupca —</option>' +
     kupci.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
-  document.getElementById('o_datum').value = localISO();
+  if (kupci.includes(cur)) sel.value = cur;
+  if (!document.getElementById('o_datum').value) document.getElementById('o_datum').value = localISO();
 }
 
 function loadKupacDisp() {
@@ -766,64 +961,69 @@ function loadKupacDisp() {
   const sel   = document.getElementById('o_disp');
   const kd    = dispozicije.filter(d => d.kupac === kupac);
   sel.innerHTML = '<option value="">— Odaberi dispoziciju —</option>' +
-    kd.map(d => `<option value="${esc(d.id)}">${esc(d.broj)} | ${fmtDate(d.datum)} | ${esc(d.ugovor)}</option>`).join('');
-  document.getElementById('availWrap').style.display = 'none';
+    kd.map(d => `<option value="${esc(d.id)}">${esc(d.broj)} · ${fmtDate(d.datum)}${d.ugovor ? ' · ' + esc(d.ugovor) : ''}</option>`).join('');
+  if (kd.length === 1) sel.value = kd[0].id;
+  showAvail();
+  chkAvail();
 }
 
 const selectedDisp = () => dispozicije.find(d => d.id === document.getElementById('o_disp').value);
 
 function showAvail() {
   const disp = selectedDisp();
-  if (!disp) { document.getElementById('availWrap').style.display = 'none'; return; }
+  const wrap = document.getElementById('availWrap');
+  const hint = document.getElementById('availHint');
+  const sub  = document.getElementById('availSub');
+  if (!disp) { wrap.hidden = true; hint.hidden = false; sub.textContent = 'Odaberite dispoziciju'; return; }
   const bal = getBalance(disp);
-  document.getElementById('availGrid').innerHTML = FIELDS.map(f => {
-    const o = disp[f] || 0;
-    const b = bal[f];
-    if (o === 0 && b === 0) return '';
-    const pct = o > 0 ? Math.max(0, Math.min(100, b / o * 100)) : 0;
-    const lvl = b < -EPS ? 'neg' : b < o * LOW_RATIO ? 'warn' : 'ok';
-    const col = { neg:'var(--red)', warn:'var(--accent)', ok:'var(--green)' }[lvl];
-    return `<div class="avail-item">
-      <div class="al">${FL[f]}</div>
-      <div class="av" style="color:${col}">${b} m³</div>
-      <div class="ao">od ${o} m³</div>
-      <div class="prog-wrap"><div class="prog-bar prog-${lvl}" style="width:${pct}%"></div></div>
-    </div>`;
-  }).filter(Boolean).join('');
-  document.getElementById('availWrap').style.display = 'block';
+  const active = FIELDS.filter(f => (disp[f] || 0) > 0 || bal[f] !== 0);
+  sub.textContent = `${disp.broj} · ${fmtDate(disp.datum)}`;
+  document.getElementById('availGrid').innerHTML =
+    active.map(f => meter(f, bal[f], disp[f] || 0)).join('') || '<span class="muted">Dispozicija nema količina</span>';
+  wrap.hidden = false;
+  hint.hidden = true;
 }
 
 function chkAvail() {
   const disp = selectedDisp();
   const warn = document.getElementById('oWarn');
-  if (!disp) { warn.textContent = ''; return; }
-  const bal  = getBalance(disp);
-  const over = FIELDS.filter(f => (parseFloat(document.getElementById('o_' + f).value) || 0) > bal[f] + EPS);
-  warn.textContent = over
-    .map(f => `⚠️ ${FL[f]}: unosite ${parseFloat(document.getElementById('o_' + f).value)} m³, raspoloživo ${bal[f]} m³`)
-    .join(' · ');
+  const bal  = disp ? getBalance(disp) : null;
+  const msgs = [];
+  FIELDS.forEach(f => {
+    const inp = document.getElementById('o_' + f);
+    const v = parseFloat(inp.value) || 0;
+    const over = !!bal && v > bal[f] + EPS;
+    inp.classList.toggle('over', over);
+    if (over) msgs.push(`${FL[f]}: ${fmtN(v)} m³ (raspoloživo ${fmtN(bal[f])} m³)`);
+  });
+  warn.innerHTML = msgs.length
+    ? `<svg class="i"><use href="#i-alert"/></svg><div><b>Prekoračenje stanja</b><br>${msgs.map(esc).join('<br>')}</div>`
+    : '';
 }
 
 function submitOtprema() {
   const kupac = document.getElementById('o_kupac').value;
   const disp  = selectedDisp();
-  if (!kupac || !disp) { showToast('Odaberite kupca i dispoziciju!', 'error'); return; }
+  if (!kupac || !disp) { showToast('Odaberite kupca i dispoziciju', 'error'); return; }
   const datum = document.getElementById('o_datum').value;
-  if (!datum) { showToast('Unesite datum otpreme!', 'error'); return; }
+  if (!datum) { showToast('Unesite datum otpreme', 'error'); return; }
   const vals = readQty('o_');
-  if (!vals) { showToast('Količine ne mogu biti negativne!', 'error'); return; }
-  if (FIELDS.every(f => vals[f] === 0)) { showToast('Unesite barem jednu količinu!', 'error'); return; }
+  if (!vals) { showToast('Količine ne mogu biti negativne', 'error'); return; }
+  if (FIELDS.every(f => vals[f] === 0)) { showToast('Unesite barem jednu količinu', 'error'); return; }
   const bal      = getBalance(disp);
   const overages = FIELDS.filter(f => vals[f] > bal[f] + EPS);
   const broj     = document.getElementById('o_broj').value.trim();
-  document.getElementById('confirmText').innerHTML =
-    `<strong>Kupac:</strong> ${esc(kupac)}<br>
-     <strong>Dispozicija:</strong> ${esc(disp.broj)}<br>
-     <strong>Otpremnica:</strong> ${esc(broj) || '—'}<br>
-     <strong>Datum:</strong> ${fmtDate(datum)}<br><br>
-     <strong>Količine:</strong><br>
-     ${FIELDS.filter(f => vals[f] > 0).map(f => `${FL[f]}: <strong>${vals[f]} m³</strong>`).join('<br>')}
-     ${overages.length ? `<br><br><span style="color:var(--red)">⚠️ Prekoračenje: ${overages.map(f => FL[f]).join(', ')}</span>` : ''}`;
+  document.getElementById('confirmText').innerHTML = `
+    <dl class="kv">
+      <dt>Kupac</dt><dd>${esc(kupac)}</dd>
+      <dt>Dispozicija</dt><dd class="num">${esc(disp.broj)}</dd>
+      <dt>Otpremnica</dt><dd>${esc(broj) || '—'}</dd>
+      <dt>Datum</dt><dd>${fmtDate(datum)}</dd>
+      <div class="kv-sep"></div>
+      ${FIELDS.filter(f => vals[f] > 0).map(f =>
+        `<dt><span class="grp ${GROUP_OF[f]}" style="display:inline-block;margin-right:6px"></span>${FL[f]}</dt><dd class="num ${overages.includes(f) ? 'val-neg' : ''}">${fmtN(vals[f])} m³</dd>`).join('')}
+    </dl>
+    ${overages.length ? `<div class="alert-box"><svg class="i"><use href="#i-alert"/></svg><div>Prekoračenje: ${overages.map(f => FL[f]).join(', ')}. Otprema će biti evidentirana, a dispozicija označena kao prekoračena.</div></div>` : ''}`;
   pendingOtp = { kupac, disp_id: disp.id, ...vals, datum, broj, source: 'manual' };
   document.getElementById('confirmModal').classList.add('open');
 }
@@ -835,7 +1035,7 @@ function confirmOtprema() {
     closeModal();
     await fbSetOtp(o);
     clearOtprema();
-    showToast('✅ Otprema evidentirana u bazi!', 'success');
+    showToast('Otprema je evidentirana', 'success');
     switchTab('pregled');
   }, 'Spremanje otpreme');
 }
@@ -851,57 +1051,74 @@ function clearOtprema() {
   document.getElementById('o_broj').value = '';
   document.getElementById('o_datum').value = localISO();
   FIELDS.forEach(f => { document.getElementById('o_' + f).value = ''; });
-  document.getElementById('availWrap').style.display = 'none';
-  document.getElementById('oWarn').textContent = '';
+  showAvail();
+  chkAvail();
 }
 
 // ═══════════════════════════════════════════════════════
 //  HISTORIJA
 // ═══════════════════════════════════════════════════════
+function renderSourceFilter(counts) {
+  const opts = [['all','Sve'],['sheet','Google Sheets'],['manual','Ručne'],['orphan','Neusklađene']];
+  document.getElementById('sourceFilter').innerHTML = opts.map(([k, l]) =>
+    `<button class="${sourceFilter === k ? 'on' : ''}" onclick="setSourceFilter('${k}')">${l}<span class="n">${counts[k]}</span></button>`
+  ).join('');
+}
+function setSourceFilter(k) { sourceFilter = k; renderHistorija(); }
+
 function renderHistorija() {
-  const search     = (document.getElementById('hSearch')?.value || '').toLowerCase();
-  const onlySheet  = document.getElementById('hOnlySheet')?.checked;
-  const onlyManual = document.getElementById('hOnlyManual')?.checked;
-  const onlyOrphan = document.getElementById('hOnlyOrphan')?.checked;
-  const list       = document.getElementById('historijaList');
+  const list = document.getElementById('historijaList');
   if (!list) return;
-  const filtered = otpreme.filter(o => {
-    if (onlySheet  && o.source !== 'sheet') return false;
-    if (onlyManual && o.source === 'sheet') return false;
-    if (onlyOrphan && !(isActive(o) && isOrphan(o))) return false;
-    return (o.kupac || '').toLowerCase().includes(search) ||
-           (o.broj  || '').toLowerCase().includes(search) ||
-           (o.datum || '').includes(search);
-  });
+  const search = (document.getElementById('hSearch')?.value || '').toLowerCase();
+  const bySource = {
+    all:    () => true,
+    sheet:  o => o.source === 'sheet',
+    manual: o => o.source !== 'sheet',
+    orphan: o => isActive(o) && isOrphan(o),
+  };
+  const searched = otpreme.filter(o =>
+    (o.kupac || '').toLowerCase().includes(search) ||
+    (o.broj  || '').toLowerCase().includes(search) ||
+    (o.datum || '').includes(search) || fmtDate(o.datum).includes(search));
+  renderSourceFilter(Object.fromEntries(Object.entries(bySource).map(([k, fn]) => [k, searched.filter(fn).length])));
+  const filtered = searched.filter(bySource[sourceFilter]);
+
   if (!filtered.length) {
-    list.innerHTML = `<div class="empty-state"><div class="big">📭</div><p>Nema otprema</p></div>`;
+    list.innerHTML = `<div class="empty"><div class="big">📭</div><b>Nema otprema</b>Promijenite filter ili pokrenite sinkronizaciju.</div>`;
     return;
   }
-  list.innerHTML = filtered.map(o => {
-    const disp = dispozicije.find(d => d.id === o.disp_id);
-    const vals = FIELDS.filter(f => o[f] > 0)
-      .map(f => `<div class="val-item"><div class="vl">${FL[f]}</div><div class="vv">${r2(o[f])} m³</div></div>`).join('');
-    const src = o.source === 'sheet'
-      ? '<span class="badge blue">📊 Google Sheets</span>'
-      : '<span class="badge" style="color:var(--muted)">✋ Ručno</span>';
-    const flags = (o.storno ? '<span class="badge gray">⊘ Stornirano</span>' : '') +
-                  (!o.storno && isOrphan(o) ? '<span class="badge red">⚠ Neusklađeno</span>' : '');
-    const action = o.storno && o.source === 'sheet'
-      ? `<button class="btn btn-ghost" style="padding:7px 14px;font-size:13px" data-id="${esc(o.id)}" onclick="restoreOtp(this.dataset.id)">↩ Vrati</button>`
-      : o.storno ? '' :
-        `<button class="btn btn-danger" style="padding:7px 14px;font-size:13px" data-id="${esc(o.id)}" onclick="deleteOtp(this.dataset.id)">🗑 Storno</button>`;
-    return `<div class="otprema-card"${o.storno ? ' style="opacity:.5"' : ''}>
-      <div style="min-width:160px">
-        <div style="font-family:Syne,sans-serif;font-weight:700;font-size:16px;color:var(--text);margin-bottom:4px">${esc(o.kupac)}</div>
-        <div>${src}${flags}</div>
-        ${disp ? `<div class="badge">${esc(disp.broj)}</div>` : ''}
-        ${o.broj ? `<div class="badge green">${esc(o.broj)}</div>` : ''}
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">${fmtDate(o.datum)}</div>
-      </div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;flex:1">${vals || '<span style="color:var(--muted);font-size:13px">nema količina</span>'}</div>
-      ${action}
+
+  const days = {};
+  filtered.forEach(o => (days[o.datum || ''] = days[o.datum || ''] || []).push(o));
+  list.innerHTML = Object.keys(days).sort().reverse().map(day => {
+    const items = days[day];
+    const total = sumQty(items.filter(isActive));
+    return `<div class="day">
+      <div class="day-h"><b>${day ? fmtDate(day) : 'Bez datuma'}</b><span>${items.length} otprem${items.length === 1 ? 'a' : 'e'} · <span class="num">${fmtN(total)}</span> m³</span></div>
+      <div class="hlist">${items.map(historijaRow).join('')}</div>
     </div>`;
   }).join('');
+}
+
+function historijaRow(o) {
+  const disp = dispozicije.find(d => d.id === o.disp_id);
+  const tags = [
+    o.source === 'sheet' ? '<span class="chip info">Sheets</span>' : '<span class="chip neutral">Ručno</span>',
+    disp ? `<span class="chip primary num">${esc(disp.broj)}</span>` : '',
+    o.storno ? '<span class="chip done">Stornirano</span>' : (isOrphan(o) ? '<span class="chip bad">Neusklađeno</span>' : ''),
+    o.broj ? `<span class="chip neutral">${esc(o.broj)}</span>` : '',
+  ].join('');
+  const qtys = FIELDS.filter(f => o[f] > 0)
+    .map(f => `<span class="qty"><span class="grp ${GROUP_OF[f]}"></span><span>${FL[f]}</span><b>${fmtN(o[f])}</b></span>`).join('')
+    || '<span class="muted">nema količina</span>';
+  const action = o.storno
+    ? (o.source === 'sheet' ? `<button class="btn btn-secondary btn-sm" data-id="${esc(o.id)}" onclick="restoreOtp(this.dataset.id)"><svg class="i"><use href="#i-undo"/></svg>Vrati</button>` : '')
+    : `<button class="btn btn-danger-ghost btn-sm" data-id="${esc(o.id)}" onclick="deleteOtp(this.dataset.id)">Storno</button>`;
+  return `<div class="hrow${o.storno ? ' storno' : ''}">
+    <div class="hwho"><b>${esc(o.kupac)}</b><div class="tags">${tags}</div></div>
+    <div class="qtys">${qtys}</div>
+    <div>${action}</div>
+  </div>`;
 }
 
 // Sheet zapisi se samo označe kao stornirani (ključ ostaje, pa ih sync ne uveze ponovo)
@@ -909,7 +1126,7 @@ function deleteOtp(id) {
   return guarded(async () => {
     const o = otpreme.find(x => x.id === id);
     if (!o) return;
-    if (!confirm('Storni ovu otpremu? Količina će biti vraćena na dispoziciju.')) return;
+    if (!confirm('Stornirati ovu otpremu? Količina se vraća na dispoziciju.')) return;
     if (o.source === 'sheet') await fbSetOtp({ ...o, storno: true });
     else await fbDelOtp(id);
     showToast('Otprema stornirana', 'success');
@@ -1040,7 +1257,8 @@ function syncSheet() {
   const btn = document.getElementById('syncBtn');
   const spinner = document.getElementById('syncSpinner');
   btn.classList.add('loading');
-  spinner.style.display = 'inline-block';
+  spinner.hidden = false;
+  document.getElementById('syncIcon').hidden = true;
   document.getElementById('syncStatus').textContent = 'Sinkroniziram...';
 
   return guarded(async () => {
@@ -1110,7 +1328,8 @@ function syncSheet() {
       warn ? 'error' : 'success');
   }, 'Sinkronizacija').finally(() => {
     btn.classList.remove('loading');
-    spinner.style.display = 'none';
+    spinner.hidden = true;
+    document.getElementById('syncIcon').hidden = false;
     if (document.getElementById('syncStatus').textContent === 'Sinkroniziram...') {
       document.getElementById('syncStatus').textContent = 'Greška!';
     }
@@ -1171,7 +1390,7 @@ function updateSyncStatus(iso) {
   if (!iso) return;
   const d = new Date(iso);
   document.getElementById('syncStatus').textContent =
-    `Sinkr: ${d.toLocaleDateString('bs-BA')} ${d.toLocaleTimeString('bs-BA', {hour:'2-digit', minute:'2-digit'})}`;
+    `${fmtDate(localISO(d))} u ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
 function csvCell(v) {
@@ -1182,11 +1401,11 @@ function csvCell(v) {
 const csvNum = n => r2(n).toFixed(2).replace('.', ',');
 
 function exportCSV() {
-  const rows = [['KUPAC','BROJ','DATUM','UGOVOR',
+  const rows = [['KUPAC','BROJ','DATUM','UGOVOR','STATUS',
     ...FIELDS.map(f => 'BAL_' + f.toUpperCase()), ...FIELDS.map(f => 'ORIG_' + f.toUpperCase())]];
   dispozicije.forEach(d => {
     const bal = getBalance(d);
-    rows.push([d.kupac, d.broj, d.datum, d.ugovor,
+    rows.push([d.kupac, d.broj, d.datum, d.ugovor, STATUS_META[balStatus(d)].label,
       ...FIELDS.map(f => csvNum(bal[f])), ...FIELDS.map(f => csvNum(d[f] || 0))]);
   });
   const csv = rows.map(r => r.map(csvCell).join(';')).join('\n');
@@ -1201,22 +1420,36 @@ function exportCSV() {
 // ═══════════════════════════════════════════════════════
 //  UTILS
 // ═══════════════════════════════════════════════════════
-const activeTab = () => TABS[[...document.querySelectorAll('.tab')].findIndex(el => el.classList.contains('active'))];
+const activeTab = () => document.querySelector('.nav-item.active')?.dataset.tab;
 
 function switchTab(t) {
-  document.querySelectorAll('.tab').forEach((el, i)   => el.classList.toggle('active', TABS[i] === t));
-  document.querySelectorAll('.panel').forEach((el, i) => el.classList.toggle('active', TABS[i] === t));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === t));
+  TABS.forEach(n => document.getElementById('tab-' + n).classList.toggle('active', n === t));
+  const [title, sub] = PAGE_META[t];
+  document.getElementById('pageTitle').textContent = title;
+  document.getElementById('pageSub').textContent = sub;
   if (t === 'pregled')   renderPregled();
   if (t === 'nova')      renderNova();
-  if (t === 'otprema')   renderOtprema();
+  if (t === 'otprema')   { renderOtprema(); showAvail(); chkAvail(); }
   if (t === 'historija') renderHistorija();
+  window.scrollTo({ top: 0 });
 }
 
 function renderAll() {
+  renderStatusBar();
   const t = activeTab();
   if (t === 'pregled')   renderPregled();
   if (t === 'historija') renderHistorija();
   if (t === 'otprema')   { showAvail(); chkAvail(); }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+}
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('theme', next); } catch (e) { /* privatni mod */ }
 }
 
 let toastTimer;
@@ -1231,6 +1464,15 @@ function showToast(msg, type = 'success') {
 // ═══════════════════════════════════════════════════════
 //  BOOT
 // ═══════════════════════════════════════════════════════
+(function initUI() {
+  let theme = null;
+  try { theme = localStorage.getItem('theme'); } catch (e) { /* privatni mod */ }
+  applyTheme(theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  buildQtyInputs('n_', 'novaCon', 'novaLis', 'updateNovaTotal()');
+  buildQtyInputs('o_', 'otpCon', 'otpLis', 'chkAvail()');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+})();
+
 window.addEventListener('firebaseReady', initFirebase);
 if (window._firebaseReady) initFirebase();   // ako je event već prošao
 </script>
