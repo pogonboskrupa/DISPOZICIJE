@@ -199,6 +199,13 @@ main{padding:20px 24px 40px;max-width:1800px;width:100%;}
 .tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:auto;max-height:calc(100vh - 250px);}
 .dtable{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;}
 .dtable th{position:sticky;top:0;z-index:2;background:var(--surface-2);text-align:left;font-size:11.5px;font-weight:600;color:var(--muted);padding:9px 8px;border-bottom:1px solid var(--border-strong);white-space:nowrap;}
+.dtable th.sortable{cursor:pointer;user-select:none;transition:color .12s,background .12s;}
+.dtable th.sortable:hover{color:var(--text);background:var(--surface-3);}
+.dtable th.sorted{color:var(--primary);}
+.sort-ind{display:inline-block;margin-left:5px;font-size:9px;opacity:.35;}
+.dtable th.sorted .sort-ind{opacity:1;}
+.dtable th.q{text-align:right;}
+.dtable td.c-kupac.flat{vertical-align:middle!important;padding-top:5px!important;}
 .dtable th .grp{display:inline-block;margin-right:5px;vertical-align:middle;}
 .dtable td{padding:5px 8px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle;background:var(--surface);}
 .dtable tbody tr:hover td:not(.c-kupac){background:var(--surface-2);}
@@ -755,6 +762,8 @@ const chip  = (st, extra = '') => `<span class="chip ${STATUS_META[st].cls}"><sp
 const levelOf  = (bal, orig) => bal < -EPS ? 'neg' : bal < orig * LOW_RATIO ? 'warn' : 'ok';
 const sumQty   = arr => arr.reduce((s, x) => s + FIELDS.reduce((t, f) => t + (Number(x[f]) || 0), 0), 0);
 
+const STATUS_RANK = { over: 0, low: 1, ok: 2, done: 3, empty: 4 };
+let sortState = { key: 'kupac', dir: 1 };     // dir: 1 uzlazno, -1 silazno
 let statusFilter = 'active';     // active | low | over | done | all
 let sourceFilter = 'all';        // all | sheet | manual | orphan
 
@@ -787,6 +796,42 @@ function renderStatusFilter(counts) {
   ).join('');
 }
 function setStatusFilter(k) { statusFilter = k; renderPregled(); }
+
+const SORT_VALUE = {
+  kupac:  r => r.d.kupac || '',
+  broj:   r => r.d.broj || '',
+  datum:  r => r.d.datum || '',
+  ugovor: r => r.d.ugovor || '',
+  status: r => STATUS_RANK[r.st],
+};
+FIELDS.forEach(f => { SORT_VALUE[f] = r => ((r.d[f] || 0) > 0 || r.bal[f] !== 0) ? r.bal[f] : null; });
+
+// Prazne vrijednosti uvijek idu na kraj, bez obzira na smjer
+function compareRows(key, dir) {
+  const val = SORT_VALUE[key];
+  return (a, b) => {
+    const x = val(a), y = val(b);
+    const ex = x === '' || x === null, ey = y === '' || y === null;
+    if (ex || ey) return ex === ey ? 0 : ex ? 1 : -1;
+    const c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'bs', { numeric: true });
+    return c * dir;
+  };
+}
+
+// Klik: prvi smjer → suprotni → povratak na zadano (Kupac A–Z). Količine prvo idu od najveće.
+function setSort(key) {
+  const first = FIELDS.includes(key) ? -1 : 1;
+  if (sortState.key !== key)         sortState = { key, dir: first };
+  else if (sortState.dir === first)  sortState = { key, dir: -first };
+  else                               sortState = { key: 'kupac', dir: 1 };
+  renderPregled();
+}
+
+function sortTh(key, label, cls = '') {
+  const on = sortState.key === key;
+  const arrow = on ? (sortState.dir === 1 ? '▲' : '▼') : '⇅';
+  return `<th class="sortable ${cls}${on ? ' sorted' : ''}" onclick="setSort('${key}')" aria-sort="${on ? (sortState.dir === 1 ? 'ascending' : 'descending') : 'none'}" title="Sortiraj">${label}<span class="sort-ind">${arrow}</span></th>`;
+}
 
 function qtyCell(bal, orig) {
   if (!orig && !bal) return '<td class="q"></td>';
@@ -822,17 +867,24 @@ function renderPregled() {
 
   // Prikazuju se samo sortimenti koji postoje u vidljivim redovima
   const cols = FIELDS.filter(f => visible.some(r => (r.d[f] || 0) > 0 || r.bal[f] !== 0));
+  const byKupac = sortState.key === 'kupac';
   const grouped = {};
   visible.forEach(r => (grouped[r.d.kupac] = grouped[r.d.kupac] || []).push(r));
-  const kupci = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'bs'));
+  const kupci = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'bs') * sortState.dir);
+  // Grupisani prikaz: kupci po abecedi, unutar kupca dispozicije po datumu.
+  // Ostale kolone: ravna lista sortirana po odabranoj koloni (kupac se ponavlja u svakom redu).
+  const sections = byKupac
+    ? kupci.map(k => grouped[k].slice().sort(compareRows('datum', 1)))
+    : [visible.slice().sort(compareRows(sortState.key, sortState.dir))];
   const otpCount = id => otpreme.filter(o => isActive(o) && o.disp_id === id).length;
 
-  const body = kupci.map(kupac => {
-    const items = grouped[kupac];
+  const body = sections.map(items => {
     return '<tbody>' + items.map(({ d, st, bal }, i) => {
       const n = otpCount(d.id);
+      const kupac = d.kupac;
       return `<tr>
-        ${i === 0 ? `<td class="c-kupac" rowspan="${items.length}">${esc(kupac)}${items.length > 1 ? `<small>${items.length} disp.</small>` : ''}</td>` : ''}
+        ${!byKupac ? `<td class="c-kupac flat">${esc(kupac)}</td>`
+          : i === 0 ? `<td class="c-kupac" rowspan="${items.length}">${esc(kupac)}${items.length > 1 ? `<small>${items.length} disp.</small>` : ''}</td>` : ''}
         <td class="c-broj">${esc(d.broj)}</td>
         <td class="c-dat">${d.datum ? fmtDate(d.datum).replace(/\.(\d{2})(\d{2})$/, '.$2') : '—'}</td>
         <td class="c-ug" title="${esc(d.ugovor)}">${esc(d.ugovor)}</td>
@@ -850,9 +902,9 @@ function renderPregled() {
 
   list.innerHTML = `<div class="tbl-wrap"><table class="dtable">
     <thead><tr>
-      <th class="c-kupac">Kupac</th><th>Dispozicija</th><th>Datum</th><th>Ugovor</th>
-      ${cols.map(f => `<th class="q"><span class="grp ${GROUP_OF[f]}"></span>${FL[f]}</th>`).join('')}
-      <th>Status</th><th></th>
+      ${sortTh('kupac', 'Kupac', 'c-kupac')}${sortTh('broj', 'Dispozicija')}${sortTh('datum', 'Datum')}${sortTh('ugovor', 'Ugovor')}
+      ${cols.map(f => sortTh(f, `<span class="grp ${GROUP_OF[f]}"></span>${FL[f]}`, 'q')).join('')}
+      ${sortTh('status', 'Status')}<th></th>
     </tr></thead>
     ${body}
     <tfoot><tr>
