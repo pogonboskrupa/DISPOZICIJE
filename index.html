@@ -380,6 +380,7 @@ td.warn{color:var(--accent);font-weight:600;}
 // ═══════════════════════════════════════════════════════
 const SHEET_ID   = '1DIpllQlrMJwE9wpF1Gtwbnbh6ghYM5f1PimSK2gwVQQ';
 const SHEET_NAME = 'INDEKS_OTPREMA';
+const ID_COL_INDEX = 26;           // kolona AA (0-based), koristi se ako zaglavlje nije 'ID'
 const FIELDS = ['tc','rud','cd','cc','tl','fl','oc','od'];
 const FL = {tc:'Trupci Č',rud:'Rudno/RD',cd:'Cel.Duga',cc:'Cel.Cij.',tl:'Trupci L',fl:'F/L',oc:'Ogr.Cij.',od:'Ogr.Dugi'};
 const TABS = ['pregled','nova','otprema','historija'];
@@ -1011,7 +1012,9 @@ async function fetchSheetRows() {
   const missing = ['KUPAC', 'DATUM'].filter(k => colIdx[k] === undefined);
   if (missing.length) throw new Error(`Nedostaju kolone: ${missing.join(', ')} (nađeno: ${Object.keys(colIdx).join(', ') || 'ništa'})`);
 
-  const cell = (row, lbl) => { const i = colIdx[lbl]; return i === undefined ? null : (row.c[i] || null); };
+  const hasIdCol = json.table.cols.length > ID_COL_INDEX;
+  const idIdx = colIdx['ID'] ?? (hasIdCol ? ID_COL_INDEX : undefined);
+  const cell = (row, lbl) => { const i = lbl === 'ID' ? idIdx : colIdx[lbl]; return i === undefined ? null : (row.c[i] || null); };
   const cs   = (row, lbl) => { const c = cell(row, lbl); return c && c.v != null ? String(c.v).trim() : ''; };
   const cv   = (row, lbl) => { const c = cell(row, lbl); return c && c.v != null ? r2(parseNumber(c.v)) : 0; };
 
@@ -1028,7 +1031,7 @@ async function fetchSheetRows() {
       otpremac: cs(row, 'OTPREMAČ'),
     };
   });
-  return { rows, hasIdCol: colIdx['ID'] !== undefined };
+  return { rows, hasIdCol: idIdx !== undefined };
 }
 
 function syncSheet() {
