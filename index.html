@@ -818,12 +818,11 @@ function compareRows(key, dir) {
   };
 }
 
-// Klik: prvi smjer → suprotni → povratak na zadano (Kupac A–Z). Količine prvo idu od najveće.
+// Klik na zaglavlje: uzlazno → silazno → (osim Kupca) povratak na zadano (Kupac A–Z)
 function setSort(key) {
-  const first = FIELDS.includes(key) ? -1 : 1;
-  if (sortState.key !== key)         sortState = { key, dir: first };
-  else if (sortState.dir === first)  sortState = { key, dir: -first };
-  else                               sortState = { key: 'kupac', dir: 1 };
+  if (sortState.key !== key)       sortState = { key, dir: 1 };
+  else if (sortState.dir === 1)    sortState = { key, dir: -1 };
+  else                             sortState = { key: 'kupac', dir: 1 };
   renderPregled();
 }
 
