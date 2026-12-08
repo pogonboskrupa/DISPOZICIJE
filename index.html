@@ -350,6 +350,7 @@ body{font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smooth
 .sidebar-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 6px;font-size:12px;color:var(--muted);}
 .theme-toggle{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;cursor:pointer;color:var(--text2);font-family:var(--font);font-size:12px;}
 .theme-toggle:hover{border-color:var(--border2);}
+.app-version{font-size:11.5px;color:var(--muted);text-align:center;padding-top:2px;font-variant-numeric:tabular-nums;}
 .content{min-width:0;display:flex;flex-direction:column;}
 
 header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:12px 24px;gap:12px;}
@@ -526,6 +527,7 @@ tr.kupac-first td{border-top:1px solid var(--border2)!important;}
     <div class="sidebar-foot">
       <div style="display:flex;align-items:center;gap:8px"><span class="realtime-pulse"></span>Realtime baza</div>
       <button class="theme-toggle" onclick="toggleTheme()">🌓 Svijetla / tamna tema</button>
+      <div class="app-version" id="appVersion" title="Verzija aplikacije"></div>
     </div>
   </aside>
   <div class="content">
@@ -3745,6 +3747,10 @@ function toggleDesktopView(isDesktop) {
     ? 'width=1200, user-scalable=yes'
     : 'width=device-width, initial-scale=1.0, user-scalable=yes';
 }
+
+// Verzija aplikacije: povećati pri svakom izdanju (1.1 → 1.2 → ...)
+const APP_VERSION = '1.1';
+document.getElementById('appVersion').textContent = 'Verzija ' + APP_VERSION;
 
 const PAGE_META = {
   'pregled':['Pregled dispozicija','Stanje avansa po kupcu i sortimentu'],
