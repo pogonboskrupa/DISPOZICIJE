@@ -414,7 +414,15 @@ td.kupac{font-family:var(--font);font-weight:700;font-size:13px;color:var(--text
 .kupac-link:hover{color:var(--primary);}
 td.pos,.pos{color:var(--green);}td.neg,.neg{color:var(--red);}td.warn,.warn{color:var(--warnc);}
 .total-row td{background:var(--surface2);border-top:1px solid var(--border2);}
-tr.kupac-first td{border-top:1px solid var(--border2)!important;}
+tr.kupac-first td{border-top:2px solid var(--border2)!important;}
+#pregledBody tr.grp-b{background:var(--grp-b);}
+#pregledBody tr.grp-a{background:transparent;}
+#pregledBody tr{cursor:pointer;}
+#pregledBody tr:hover{background:var(--surface3);}
+#pregledBody tr.selected,#pregledBody tr.selected:hover{background:var(--sel-bg);box-shadow:inset 4px 0 0 var(--primary);}
+#pregledBody tr.selected td{color:var(--text);}
+:root{--grp-b:rgba(15,23,42,.065);--sel-bg:rgba(22,163,74,.16);}
+[data-theme="dark"]{--grp-b:rgba(255,255,255,.055);--sel-bg:rgba(74,222,128,.18);}
 .sortable{transition:color .12s,background .12s;}
 .sortable:hover{color:var(--primary)!important;background:var(--surface3);}
 .sortable:not(.sort-asc):not(.sort-desc)::after{content:' ⇅';font-size:9px;opacity:.35;}
@@ -1691,13 +1699,16 @@ function renderPregled() {
   let totalRows = 0;
   let html = '';
   let prevKupac = null;
+  let grpIdx = -1;
   flatRows.forEach(({kupac, disp: d}) => {
       const isNewGroup = kupac !== prevKupac;
       prevKupac = kupac;
+      if (isNewGroup) grpIdx++;
       const bal    = getBalance(d, _balCache);
       const st     = balStatus(d, _balCache);
       const oCount = otpreme.filter(o => o.disp_id === d.id).length;
-      html += `<tr${isNewGroup ? ' class="kupac-first"' : ''}>
+      const rowCls = [grpIdx % 2 ? 'grp-b' : 'grp-a', isNewGroup ? 'kupac-first' : '', d.id === selectedDispId ? 'selected' : ''].filter(Boolean).join(' ');
+      html += `<tr class="${rowCls}" data-id="${d.id}">
         <td class="kupac">${isNewGroup ? `<span class="kupac-link" onclick="showKupacOtpreme('${kupac.replace(/'/g,"\\'")}')" title="Prikaži zadnje otpreme (30 dana)">${kupac}</span>` : ''}</td>
         <td style="font-size:15px">${d.broj}</td>
         <td style="font-size:15px;${datumColor(d.datum)}">${d.datum ? d.datum.slice(5).split('-').reverse().join('.') : '—'}</td>
@@ -3749,7 +3760,17 @@ function toggleDesktopView(isDesktop) {
 }
 
 // Verzija aplikacije: povećati pri svakom izdanju (1.1 → 1.2 → ...)
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
+let selectedDispId = null;
+document.getElementById('pregledBody').addEventListener('click', e => {
+    if (e.target.closest('button,a,.kupac-link')) return;
+    const tr = e.target.closest('tr[data-id]');
+    if (!tr) return;
+    const id = tr.dataset.id;
+    selectedDispId = selectedDispId === id ? null : id;
+    document.querySelectorAll('#pregledBody tr.selected').forEach(r => r.classList.remove('selected'));
+    if (selectedDispId) tr.classList.add('selected');
+});
 document.getElementById('appVersion').textContent = 'Verzija ' + APP_VERSION;
 
 const PAGE_META = {
