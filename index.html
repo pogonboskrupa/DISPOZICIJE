@@ -63,7 +63,7 @@ window.dispatchEvent(new Event('firebaseReady'));
 </script>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 :root{
   --bg:#0f1117;--surface:#181c25;--surface2:#1e2330;--border:#2a3040;
   --accent:#c8a85a;--green:#6fba8a;--red:#e05a5a;--text:#dde3ee;--muted:#6b7590;
@@ -292,6 +292,209 @@ tr.kupac-first td{border-top:2px solid var(--accent)!important;}
   /* Historija cards */
   .otprema-card{padding:12px 14px;gap:10px;}
 }
+
+/* ═══════════════════════════════════════════════════════
+   REDIZAJN – nova tema (svijetla/tamna) preko postojećih klasa
+   ═══════════════════════════════════════════════════════ */
+:root{
+  --bg:#f4f5f1;--surface:#ffffff;--surface2:#f6f7f3;--surface3:#eceee8;
+  --border:#e1e4db;--border2:#cdd2c4;
+  --primary:#1f6b47;--accent:#b7791f;--primary2:#185a3b;--primary-soft:#e3f1e8;--on-primary:#fff;
+  --green:#2a8553;--red:#c2413b;--warnc:#b7791f;--text:#1b2119;--text2:#4a5346;--muted:#7c8577;
+  --ok-soft:#e4f4ea;--ok-border:#b9dcc6;
+  --warn-soft:#fbf0dc;--warn-border:#ecd3a0;
+  --bad-soft:#fbe6e4;--bad-border:#efbdb9;
+  --info:#3b6fd8;--info-soft:#e6eefc;--info-border:#bccdf3;
+  --done:#6b6f86;--done-soft:#ececf2;--done-border:#d2d3e0;
+  --pp-bg:#f1e8fa;--pp-border:#c9a9ea;--pp-text:#7a3fb3;
+  --radius:14px;--radius-sm:9px;
+  --shadow:0 1px 2px rgba(20,30,15,.05),0 4px 16px rgba(20,30,15,.05);
+  --shadow-lg:0 20px 60px rgba(10,20,10,.28);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sidebar:216px;
+}
+[data-theme="dark"]{
+  --bg:#0e110e;--surface:#161a16;--surface2:#1b201b;--surface3:#222822;
+  --border:#2a312a;--border2:#3a433a;
+  --primary:#4fb985;--accent:#e0a84a;--primary2:#63c995;--primary-soft:#183324;--on-primary:#06140c;
+  --green:#5cc08a;--red:#ec6b63;--warnc:#e0a84a;--text:#e7ece4;--text2:#b4bdb0;--muted:#7f897b;
+  --ok-soft:#173224;--ok-border:#2f6a4a;
+  --warn-soft:#33281a;--warn-border:#6b5a3a;
+  --bad-soft:#3a1d1b;--bad-border:#6b3a3a;
+  --info:#7da2f0;--info-soft:#1c2540;--info-border:#3a4a8a;
+  --done:#9ea2bb;--done-soft:#24252f;--done-border:#3a3a6a;
+  --pp-bg:#2a1a38;--pp-border:#7a3aaa;--pp-text:#c47af0;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.6);
+}
+body{font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;}
+.num,td,input[type=text],input[type=number]{font-variant-numeric:tabular-nums;}
+[hidden]{display:none!important;}
+
+/* ── LOADER ── */
+#loader h2{font-family:var(--font);color:var(--text);font-size:18px;font-weight:700;}
+.big-spinner{border-color:var(--border);border-top-color:var(--primary);}
+
+/* ── SHELL ── */
+.app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:100vh;}
+.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 12px;gap:18px;}
+.brand{display:flex;align-items:center;gap:11px;padding:0 6px;}
+.brand-logo{width:36px;height:36px;border-radius:10px;background:var(--primary);display:grid;place-items:center;font-size:18px;flex:none;}
+.brand b{display:block;font-size:14.5px;font-weight:800;letter-spacing:-.01em;}
+.brand span{font-size:11.5px;color:var(--muted);line-height:1.25;display:block;}
+.tabs{display:flex;flex-direction:column;gap:2px;margin:0;border:none;}
+.tab{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;border:none;background:none;cursor:pointer;color:var(--text2);font-family:var(--font);font-size:13.5px;font-weight:500;text-align:left;margin:0;transition:background .12s,color .12s;}
+.tab:hover:not(.active){background:var(--surface3);color:var(--text);}
+.tab.active{background:var(--primary-soft);color:var(--primary);font-weight:600;border:none;}
+.sidebar-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 6px;font-size:12px;color:var(--muted);}
+.theme-toggle{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:7px 10px;cursor:pointer;color:var(--text2);font-family:var(--font);font-size:12px;}
+.theme-toggle:hover{border-color:var(--border2);}
+.content{min-width:0;display:flex;flex-direction:column;}
+
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);padding:12px 24px;gap:12px;}
+header h1{font-family:var(--font);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--text);}
+header .sub{font-size:12.5px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:7px;}
+.date-badge{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12.5px;color:var(--text2);}
+.sync-status{font-size:12px;color:var(--muted);text-align:right;line-height:1.3;}
+.sync-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s;}
+.sync-btn:hover{border-color:var(--border2);background:var(--surface2);color:var(--text);}
+#syncBtn{background:var(--primary);border-color:var(--primary);color:var(--on-primary);}
+#syncBtn:hover{background:var(--primary2);border-color:var(--primary2);color:var(--on-primary);}
+.sync-btn[onclick^="openPrintWindow"]{background:var(--info-soft)!important;border-color:var(--info-border);color:var(--info);}
+.spinner-sm{border-color:rgba(127,127,127,.35);border-top-color:currentColor;}
+.realtime-pulse{background:var(--green);}
+main{padding:18px 24px 40px;max-width:1800px;width:100%;}
+.panel.active{animation:fadein .16s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+
+/* ── STATUS BAR → KPI ── */
+.status-bar{background:none;border:none;padding:0;gap:12px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+.status-bar .divider{display:none;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 15px;box-shadow:var(--shadow);gap:4px;}
+.stat .sl{font-size:11.5px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;}
+.stat .sv{font-family:var(--font);font-size:20px;font-weight:700;letter-spacing:-.02em;}
+.sv.green{color:var(--green);}.sv.yellow{color:var(--text);}.sv.red{color:var(--red);}
+
+/* ── TOOLBAR ── */
+.search-bar{gap:9px;margin-bottom:12px;}
+.search-bar input,.search-bar select,#rasp_datum{height:36px;padding:0 13px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:var(--font);font-size:13.5px;outline:none;}
+.search-bar input[type=text]{width:300px;max-width:100%;}
+.search-bar input[type=checkbox]{height:auto;width:auto;accent-color:var(--primary);}
+.search-bar input:focus,.search-bar select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
+.search-bar label{color:var(--text2);font-size:13px;}
+
+/* ── BUTTONS ── */
+.btn{height:36px;padding:0 15px;border-radius:var(--radius-sm);font-family:var(--font);font-size:13px;font-weight:600;letter-spacing:0;border:1px solid transparent;justify-content:center;}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--primary);color:var(--on-primary);}.btn-primary:hover{background:var(--primary2);}
+.btn-success{background:var(--primary);color:var(--on-primary);}.btn-success:hover{background:var(--primary2);}
+.btn-danger{background:var(--bad-soft);color:var(--red);border-color:var(--bad-border);}.btn-danger:hover{background:var(--red);color:#fff;}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--text);}
+.btn-ghost:hover{border-color:var(--border2);background:var(--surface2);color:var(--text);}
+.del-disp-btn{color:var(--muted);border-radius:7px;}
+.del-disp-btn:hover{color:var(--red);background:var(--bad-soft);}
+.edit-disp-btn{font-family:var(--font);border-radius:7px;border-color:var(--border);}
+.edit-disp-btn:hover{border-color:var(--primary);color:var(--primary);}
+
+/* ── TABELE ── */
+.table-wrap{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);overflow:auto;max-height:calc(100vh - 235px);}
+table{font-size:13px;}
+thead{background:var(--surface2);}
+thead tr:first-child th{font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);padding:8px 8px 3px;border-bottom:none;}
+thead tr:last-child th{font-family:var(--font);font-size:11.5px;font-weight:600;color:var(--muted);padding:5px 8px 8px;border-bottom:1px solid var(--border2);background:var(--surface2);position:sticky;top:0;z-index:2;}
+thead th{white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:hover{background:var(--surface2);}
+tbody tr:nth-child(even){background:transparent;}
+td{padding:5px 8px;color:var(--text2);}
+td.kupac{font-family:var(--font);font-weight:700;font-size:13px;color:var(--text);min-width:120px;}
+.kupac-link{border-bottom:1px dashed var(--border2);}
+.kupac-link:hover{color:var(--primary);}
+td.pos,.pos{color:var(--green);}td.neg,.neg{color:var(--red);}td.warn,.warn{color:var(--warnc);}
+.total-row td{background:var(--surface2);border-top:1px solid var(--border2);}
+tr.kupac-first td{border-top:1px solid var(--border2)!important;}
+.sortable{transition:color .12s,background .12s;}
+.sortable:hover{color:var(--primary)!important;background:var(--surface3);}
+.sortable:not(.sort-asc):not(.sort-desc)::after{content:' ⇅';font-size:9px;opacity:.35;}
+.sortable.sort-asc,.sortable.sort-desc{color:var(--primary)!important;}
+.sortable.sort-asc::after{content:' ▲';font-size:9px;opacity:1;}
+.sortable.sort-desc::after{content:' ▼';font-size:9px;opacity:1;}
+
+/* ── CHIPS / BADGES / PROGRESS ── */
+.bal-chip{border-radius:999px;font-size:11px;padding:2px 9px;}
+.bal-ok{background:var(--ok-soft);color:var(--green);border:1px solid var(--ok-border);}
+.bal-warn{background:var(--warn-soft);color:var(--warnc);border:1px solid var(--warn-border);}
+.bal-neg{background:var(--bad-soft);color:var(--red);border:1px solid var(--bad-border);}
+.badge{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text2);}
+.badge.green{background:var(--ok-soft);border-color:var(--ok-border);color:var(--green);}
+.badge.blue{background:var(--info-soft);border-color:var(--info-border);color:var(--info);}
+.badge.red{background:var(--bad-soft);border-color:var(--bad-border);color:var(--red);}
+.prog-wrap{background:var(--surface3);height:4px;}
+.prog-ok{background:var(--green);}.prog-warn{background:var(--warnc);}.prog-neg{background:var(--red);}
+
+/* ── FORME ── */
+.form-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);}
+.form-section h2,.panel>h2{font-family:var(--font);font-size:16px;font-weight:700;color:var(--text);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.form-group label{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text2);}
+.form-group input,.form-group select{height:38px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0 12px;color:var(--text);font-family:var(--font);font-size:13.5px;}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);background:var(--surface);}
+.form-group select option{background:var(--surface);color:var(--text);}
+.section-label{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.07em;color:var(--text2);margin:20px 0 11px;padding:0;border:none;}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.form-actions{margin-top:20px;}
+.avail-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);}
+.avail-item .al{text-transform:none;font-size:11.5px;}
+.avail-item .av{font-family:var(--mono);font-size:16px;}
+
+/* ── MODAL ── */
+.modal-bg{background:rgba(10,15,10,.5);backdrop-filter:blur(3px);}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-lg);padding:24px;}
+.modal h3{font-family:var(--font);font-size:17px;font-weight:700;color:var(--text);}
+
+/* ── HISTORIJA ── */
+.otprema-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow);padding:12px 16px;}
+.val-item .vl{text-transform:none;font-size:11.5px;}
+.val-item .vv{font-family:var(--mono);font-size:13.5px;font-weight:600;}
+.empty-state p{font-family:var(--font);}
+.disp-table th{font-family:var(--font);font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;padding:8px;background:var(--surface2);border-bottom:1px solid var(--border2);}
+.disp-table td{text-align:left;}
+
+/* ── TOAST ── */
+.toast{left:50%;right:auto;bottom:24px;transform:translate(-50%,80px);background:var(--text);color:var(--bg);border:none;border-radius:12px;font-family:var(--font);font-size:13.5px;font-weight:500;box-shadow:var(--shadow-lg);max-width:min(640px,calc(100vw - 32px));}
+.toast.show{transform:translate(-50%,0);}
+.toast.success{background:var(--primary);color:var(--on-primary);border:none;}
+.toast.error{background:var(--red);color:#fff;border:none;}
+
+/* ── KOMPAKTAN PREGLED ── */
+#pregledBody td{padding:3px 7px;line-height:1.2;}
+#pregledBody td[style*="font-size:15px"]{font-size:12.5px!important;}
+#pregledBody td span[style*="font-size:15px"]{font-size:13px!important;font-family:var(--mono);}
+#pregledBody .prog-wrap{height:3px;margin-top:2px;min-width:48px;}
+#pregledBody td.kupac{padding-top:5px;}
+#pregledBody .edit-disp-btn{padding:2px 8px;font-size:11.5px;}
+#pregledBody .bal-chip{padding:1px 8px;}
+.table-wrap thead th{white-space:nowrap;}
+
+/* ── MOBILNI ── */
+.mob-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+.mob-kupac{font-family:var(--font);}
+.mob-val{background:var(--surface2);}
+@media (max-width: 767px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  header{padding:9px 12px;}
+  header h1{font-size:15px;}
+  main{padding:12px 12px 78px;}
+  .mobile-nav{background:var(--surface);border-top:1px solid var(--border);}
+  .mnav-btn{font-family:var(--font);}
+  .mnav-btn.active{color:var(--primary);}
+  .mnav-btn.active .mni{filter:none;}
+  .toast{left:12px;right:12px;bottom:70px;transform:translateY(80px);}
+  .toast.show{transform:translateY(0);}
+  .status-bar{display:flex;}
+  .table-wrap{max-height:none;}
+}
 </style>
 </head>
 <body>
@@ -303,41 +506,47 @@ tr.kupac-first td{border-top:2px solid var(--accent)!important;}
   <p id="loaderMsg">Spajanje na Firebase...</p>
 </div>
 
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">🌲</div>
+      <div><b>Dispozicije</b><span>Pogon gospodarenja<br>Bos. Krupa</span></div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" onclick="switchTab('pregled')"><span>📋</span>Dispozicije</button>
+      <button class="tab" onclick="switchTab('nova')"><span>➕</span>Nova dispozicija</button>
+      <button class="tab" onclick="switchTab('pretprodaja')"><span>🏷</span>Pretprodaja</button>
+      <button class="tab" onclick="switchTab('otprema')"><span>🚛</span>Ručna otprema</button>
+      <button class="tab" onclick="switchTab('hist-disp')"><span>📁</span>Historija dispozicija</button>
+      <button class="tab" onclick="switchTab('historija')"><span>📜</span>Historija otprema</button>
+      <button class="tab" onclick="switchTab('potrosene')"><span>🗄</span>Potrošene dispozicije</button>
+      <button class="tab" onclick="switchTab('raspored')"><span>🚚</span>Raspored</button>
+      <button class="tab" onclick="switchTab('neiskoristene')"><span>⏰</span>Neiskorištene dispozicije</button>
+    </nav>
+    <div class="sidebar-foot">
+      <div style="display:flex;align-items:center;gap:8px"><span class="realtime-pulse"></span>Realtime baza</div>
+      <button class="theme-toggle" onclick="toggleTheme()">🌓 Svijetla / tamna tema</button>
+    </div>
+  </aside>
+  <div class="content">
 <header style="display:none" id="mainHeader">
   <div>
-    <h1>🌲 POGON GOSPODARENJA – BOS. KRUPA</h1>
-    <div class="sub">
-      <span class="realtime-pulse"></span>
-      Realtime baza · svi korisnici vide iste podatke · automatska sinkronizacija otprema
-    </div>
+    <h1 id="pageTitle">Pregled dispozicija</h1>
+    <div class="sub" id="pageSub">Stanje avansa po kupcu i sortimentu</div>
   </div>
   <div class="header-right">
     <div id="syncStatus" class="sync-status">—</div>
-    <button class="sync-btn" style="background:#2a6496" onclick="openPrintWindow()">
-      🖨 Štampaj
-    </button>
+    <button class="sync-btn" onclick="openPrintWindow()">🖨 Štampaj</button>
     <button class="sync-btn" id="syncBtn" onclick="syncSheet()">
       <span class="spinner-sm" id="syncSpinner" style="display:none"></span>
       🔄 Dodaj otpremu
     </button>
-    <button class="sync-btn" id="installBtnHeader" onclick="pwaInstall()" style="background:#7c5c00;display:none;" title="Instaliraj aplikaciju">📲 Instaliraj</button>
+    <button class="sync-btn" id="installBtnHeader" onclick="pwaInstall()" style="display:none;" title="Instaliraj aplikaciju">📲 Instaliraj</button>
     <div class="date-badge" id="dateBadge"></div>
   </div>
 </header>
 
 <main style="display:none" id="mainContent">
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('pregled')">📋 Dispozicije</button>
-    <button class="tab" onclick="switchTab('nova')">➕ Nova dispozicija</button>
-    <button class="tab" onclick="switchTab('pretprodaja')">🏷 Pretprodaja</button>
-    <button class="tab" onclick="switchTab('otprema')">🚛 Ručna otprema</button>
-    <button class="tab" onclick="switchTab('hist-disp')">📁 Historija dispozicija</button>
-    <button class="tab" onclick="switchTab('historija')">📜 Historija otprema</button>
-    <button class="tab" onclick="switchTab('potrosene')">🗄 Potrošene dispozicije</button>
-    <button class="tab" onclick="switchTab('raspored')">🚚 Raspored</button>
-    <button class="tab" onclick="switchTab('neiskoristene')">⏰ Neiskorištene dispozicije</button>
-  </div>
-
   <!-- PREGLED -->
   <div id="tab-pregled" class="panel active">
     <div class="status-bar" id="statusBar"></div>
@@ -583,7 +792,7 @@ tr.kupac-first td{border-top:2px solid var(--accent)!important;}
         <div class="form-group">
           <label>Datum otpreme *</label>
           <input type="text" id="o_datum" placeholder="dd.mm.yyyy" maxlength="10" inputmode="numeric" oninput="maskDateInput(this)" onchange="checkPPOnDate()">
-          <div id="ppDateInfo" style="margin-top:6px;display:none;padding:7px 11px;background:#2a1a38;border:1px solid #7a3aaa;border-radius:6px;color:#c47af0;font-size:12px;font-weight:600">🏷 Ima otprema za Pretprodaju</div>
+          <div id="ppDateInfo" style="margin-top:6px;display:none;padding:7px 11px;background:var(--pp-bg);border:1px solid var(--pp-border);border-radius:6px;color:var(--pp-text);font-size:12px;font-weight:600">🏷 Ima otprema za Pretprodaju</div>
         </div>
         <div class="form-group">
           <label>Otpremnica br.</label>
@@ -683,6 +892,8 @@ tr.kupac-first td{border-top:2px solid var(--accent)!important;}
   </div>
 
 </main>
+  </div>
+</div>
 
 <!-- CONFIRM MODAL -->
 <div class="modal-bg" id="confirmModal">
@@ -951,7 +1162,7 @@ function sortBy(col) {
     sortDir *= -1;
   } else {
     sortCol = col;
-    sortDir = (col === 'kupac' || col === 'datum') ? 1 : -1; // kupac/datum → ASC, sortimenti → najveće prvo
+    sortDir = 1; // prvi klik uzlazno, drugi silazno
   }
   document.querySelectorAll('.sortable').forEach(th => th.classList.remove('sort-asc','sort-desc'));
   const th = document.getElementById('th-' + col);
@@ -1444,7 +1655,7 @@ function renderPregled() {
   const stChips = {
     ok:    '<span class="bal-chip bal-ok">✓ OK</span>',
     low:   '<span class="bal-chip bal-warn">⚠ Malo</span>',
-    done:  '<span class="bal-chip" style="background:#1a1a2e;border:1px solid #3a3a6a;color:#7a7aaa">≈ Iscrpljeno</span>',
+    done:  '<span class="bal-chip" style="background:var(--done-soft);border:1px solid var(--done-border);color:var(--done)">≈ Iscrpljeno</span>',
     over:  '<span class="bal-chip bal-neg">⛔ Prekoračeno</span>',
     empty: '<span class="bal-chip" style="background:var(--surface2);border:1px solid var(--border);color:var(--muted)">—</span>',
   };
@@ -1957,11 +2168,11 @@ function showKupacOtpreme(kupac) {
       const srcBadge = o.source === 'sheet'
         ? '<span class="badge blue">📊 Sheet</span>'
         : o.source === 'adjustment'
-        ? '<span class="badge" style="background:#3a2a10;border-color:#a86a1a;color:#e0a04a">🔁 Prijenos duga</span>'
+        ? '<span class="badge" style="background:var(--warn-soft);border-color:var(--warn-border);color:var(--warnc)">🔁 Prijenos duga</span>'
         : '<span class="badge" style="color:var(--muted)">✋ Ručno</span>';
-      const ppBadge  = isPretp ? '<span class="badge" style="background:#2a1a38;border-color:#7a3aaa;color:#c47af0">🏷 PP</span>' : '';
+      const ppBadge  = isPretp ? '<span class="badge" style="background:var(--pp-bg);border-color:var(--pp-border);color:var(--pp-text)">🏷 PP</span>' : '';
       const refBroj  = ppEntry?.broj || disp?.broj || '';
-      return `<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px${isPretp?';border-left:3px solid #7a3aaa':''}">
+      return `<div style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px${isPretp?';border-left:3px solid var(--pp-border)':''}">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
           <strong style="font-size:14px;color:var(--accent)">${datFmt}</strong>
           ${srcBadge}${ppBadge}
@@ -2317,21 +2528,21 @@ function renderHistorija() {
         const srcBadge = o.source==='sheet'
           ? '<span class="badge blue">📊 Sheet</span>'
           : o.source === 'adjustment'
-          ? '<span class="badge" style="background:#3a2a10;border-color:#a86a1a;color:#e0a04a">🔁 Prijenos duga</span>'
+          ? '<span class="badge" style="background:var(--warn-soft);border-color:var(--warn-border);color:var(--warnc)">🔁 Prijenos duga</span>'
           : '<span class="badge" style="color:var(--muted)">✋ Ručno</span>';
         const unmatch = o.unmatched ? '<span class="badge red">⚠ Neuskl.</span>' : '';
         const ppBadge = isPretp
-          ? `<span class="badge" style="background:#2a1a38;border-color:#7a3aaa;color:#c47af0">🏷 Pretprodaja</span>`
+          ? `<span class="badge" style="background:var(--pp-bg);border-color:var(--pp-border);color:var(--pp-text)">🏷 Pretprodaja</span>`
           : '';
         const odjelBadge = (o.odjel || ppEntry?.odjel)
-          ? `<span class="badge" style="background:#1a2030;border-color:#3a5080;color:#7aaaf0">🌲 ${o.odjel || ppEntry.odjel}</span>`
+          ? `<span class="badge" style="background:var(--info-soft);border-color:var(--info-border);color:var(--info)">🌲 ${o.odjel || ppEntry.odjel}</span>`
           : '';
         const klasaBadge = (o.klasa || ppEntry?.klasa)
-          ? `<span class="badge" style="background:#1a2a1a;border-color:#3a6a3a;color:#7ad07a">${o.klasa || ppEntry.klasa}</span>`
+          ? `<span class="badge" style="background:var(--ok-soft);border-color:var(--ok-border);color:var(--green)">${o.klasa || ppEntry.klasa}</span>`
           : '';
         // Referentni broj (dispozicija ili pretprodaja)
         const refBroj = ppEntry?.broj || disp?.broj || '';
-        html += `<div class="otprema-card" style="border-radius:0;border:none;border-bottom:1px solid var(--border);margin-bottom:0${isPretp?';border-left:3px solid #7a3aaa':''}">
+        html += `<div class="otprema-card" style="border-radius:0;border:none;border-bottom:1px solid var(--border);margin-bottom:0${isPretp?';border-left:3px solid var(--pp-border)':''}">
           <div style="min-width:140px">
             <div style="font-family:Syne,sans-serif;font-weight:700;font-size:15px;color:var(--text);margin-bottom:3px">${o.kupac}</div>
             <div style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:3px">${srcBadge}${unmatch}${ppBadge}</div>
@@ -2393,7 +2604,7 @@ function renderPotrosene() {
         <div style="font-size:12px;color:var(--muted)">Br: <strong style="color:var(--text)">${d.broj||'—'}</strong></div>
         ${d.ugovor ? `<div style="font-size:12px;color:var(--muted)">Ugovor: <strong style="color:var(--text)">${d.ugovor}</strong></div>` : ''}
         <div style="font-size:12px;color:var(--muted)">Datum: <strong>${dispDat}</strong></div>
-        <div style="font-size:11px;color:#7a7aaa;margin-top:5px">🗄 Potrošena: ${exhAt}</div>
+        <div style="font-size:11px;color:var(--done);margin-top:5px">🗄 Potrošena: ${exhAt}</div>
         <button class="edit-disp-btn" style="margin-top:6px" onclick="restoreDisp('${d.id}')" title="Vrati u aktivne dispozicije">↩ Vrati u aktivne</button>
       </div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;flex:1">${amounts||'<span style="color:var(--muted);font-size:13px">—</span>'}</div>
@@ -3085,7 +3296,7 @@ function renderPretprodaja() {
     }
 
     // Total row — svjetlo zlatna boja (izdvaja ukupno za odjel od pojedinačnih klasa-redova)
-    const totStyle = 'background:#3a2f10;color:#f0c040;font-weight:700';
+    const totStyle = 'background:var(--warn-soft);color:var(--warnc);font-weight:700';
     html += `<tr class="total-row" style="${totStyle}">
       <td style="text-align:left;${totStyle}">UKUPNO</td>
       <td style="border-left:2px solid var(--border);${totStyle}">${totOrig.tc  ? fmtBal(totBal.tc,  totOrig.tc)  : ''}</td>
@@ -3429,7 +3640,7 @@ function renderHistDisp() {
     const total    = FIELDS.reduce((s,f) => s + (d[f]||0), 0);
     const remain   = FIELDS.reduce((s,f) => s + bal[f], 0);
     const st       = balStatus(d);
-    const stColor  = st==='over' ? 'var(--red)' : st==='done' ? '#7a7aaa' : st==='low' ? 'var(--accent)' : 'var(--green)';
+    const stColor  = st==='over' ? 'var(--red)' : st==='done' ? 'var(--done)' : st==='low' ? 'var(--accent)' : 'var(--green)';
     const stLabel  = {ok:'✓ OK', low:'⚠ Malo', done:'≈ Iscrpljeno', over:'⛔ Prekoračeno', empty:'—'}[st]||'';
 
     const amounts = FIELDS.filter(f => d[f] > 0).map(f => {
@@ -3535,8 +3746,37 @@ function toggleDesktopView(isDesktop) {
     : 'width=device-width, initial-scale=1.0, user-scalable=yes';
 }
 
+const PAGE_META = {
+  'pregled':['Pregled dispozicija','Stanje avansa po kupcu i sortimentu'],
+  'nova':['Nova dispozicija','Evidentiranje avansne uplate'],
+  'pretprodaja':['Pretprodaja','Odjeli otkupljeni unaprijed, po klasama'],
+  'otprema':['Ručna otprema','Unos otpreme koja nije u Google Sheetu'],
+  'hist-disp':['Historija dispozicija','Dispozicije iz zadnjih 30 dana'],
+  'historija':['Historija otprema','Sve otpreme iz Sheeta i ručni unosi'],
+  'potrosene':['Potrošene dispozicije','Iscrpljene dispozicije (zadnjih 10 dana)'],
+  'raspored':['Raspored kamiona','Plan otpreme po odjelima i kupcima'],
+  'neiskoristene':['Neiskorištene dispozicije','30+ dana bez ijedne otpreme'],
+};
+function applyTheme(theme) { document.documentElement.dataset.theme = theme; }
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('theme', next); } catch (e) { /* privatni mod */ }
+}
+(function initTheme() {
+  let th = null;
+  try { th = localStorage.getItem('theme'); } catch (e) { /* privatni mod */ }
+  applyTheme(th || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+})();
+
 function switchTab(t) {
   const names = TAB_NAMES;
+  const meta = PAGE_META[t];
+  if (meta) {
+    document.getElementById('pageTitle').textContent = meta[0];
+    document.getElementById('pageSub').textContent = meta[1];
+  }
+  window.scrollTo({ top: 0 });
   document.querySelectorAll('.tab').forEach((el,i)   => el.classList.toggle('active', names[i]===t));
   document.querySelectorAll('.panel').forEach((el,i) => el.classList.toggle('active', names[i]===t));
   document.querySelectorAll('.mnav-btn[data-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.tab===t));
@@ -3662,7 +3902,7 @@ function renderRaspored() {
     // Kupac: ZAKLJUČAN na PP kupca ako je odjel iz Pretprodaje — cijeli odjel je
     // već otkupljen od jednog kupca, nema smisla nuditi druge opcije.
     const kupacCell = isPP
-      ? `<div style="padding:5px 8px;background:#2a1a38;border:1px solid #7a3aaa;border-radius:5px;font-size:13px;font-weight:700;color:#c47af0" title="Odjel je u Pretprodaji — kupac zaključan">🏷 ${ppKupac}</div>`
+      ? `<div style="padding:5px 8px;background:var(--pp-bg);border:1px solid var(--pp-border);border-radius:5px;font-size:13px;font-weight:700;color:var(--pp-text)" title="Odjel je u Pretprodaji — kupac zaključan">🏷 ${ppKupac}</div>`
       : `<select style="${inpStyle}" onchange="saveRaspRow('${r.id}','kupac',this.value)">
           <option value="">— Kupac —</option>${kupci.map(k => `<option value="${k}"${r.kupac===k?' selected':''}>${k}</option>`).join('')}
         </select>`;
@@ -3685,7 +3925,7 @@ function renderRaspored() {
     // za regularne odjele predlaže najstariju dispoziciju bilo kojeg kupca.
     let sugText, sugStyle;
     if (isPP) {
-      sugText = `<span style="color:#c47af0;font-size:12px">🏷 Kupac zaključan (Pretprodaja)</span>`;
+      sugText = `<span style="color:var(--pp-text);font-size:12px">🏷 Kupac zaključan (Pretprodaja)</span>`;
       sugStyle = '';
     } else {
       const sug = autoSuggest(r.sortiment);
