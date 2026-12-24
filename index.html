@@ -417,7 +417,15 @@ td.pos,.pos{color:var(--green);}td.neg,.neg{color:var(--red);}td.warn,.warn{colo
 tr.kupac-first td{border-top:2px solid var(--border2)!important;}
 #pregledBody tr.grp-b{background:var(--grp-b);}
 #pregledBody tr.grp-a{background:transparent;}
-#pregledBody tr{cursor:pointer;}
+#pregledBody tr{cursor:pointer;scroll-margin:90px 0 40px;}
+.pp-prog{display:inline-block;width:110px;height:7px;border-radius:4px;background:var(--surface3);overflow:hidden;}
+.pp-prog i{display:block;height:100%;background:var(--primary);}
+@media(min-width:901px){
+  #statusBar{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;}
+  #statusBar .stat{padding:8px 10px;}
+  #statusBar .stat .sl{font-size:11px;white-space:nowrap;}
+  #statusBar .stat .sv{font-size:15px!important;white-space:nowrap;}
+}
 #pregledBody tr:hover{background:var(--surface3);}
 #pregledBody tr.selected,#pregledBody tr.selected:hover{background:var(--sel-bg);box-shadow:inset 4px 0 0 var(--primary);}
 #pregledBody tr.selected td{color:var(--text);}
@@ -476,13 +484,16 @@ tr.kupac-first td{border-top:2px solid var(--border2)!important;}
 .toast.error{background:var(--red);color:#fff;border:none;}
 
 /* ── KOMPAKTAN PREGLED ── */
-#pregledBody td{padding:3px 7px;line-height:1.2;}
+#pregledBody td{padding:3px 5px;line-height:1.2;}
+#tab-pregled thead tr:last-child th{padding-left:5px;padding-right:5px;}
+#pregledBody .del-disp-btn{padding:2px 4px;}
 #pregledBody td[style*="font-size:15px"]{font-size:12.5px!important;}
 #pregledBody td span[style*="font-size:15px"]{font-size:13px!important;font-family:var(--mono);}
 #pregledBody .prog-wrap{height:3px;margin-top:2px;min-width:48px;}
 #pregledBody td.kupac{padding-top:5px;}
-#pregledBody .edit-disp-btn{padding:2px 8px;font-size:11.5px;}
-#pregledBody .bal-chip{padding:1px 8px;}
+#pregledBody .edit-disp-btn{padding:2px 5px;font-size:11.5px;}
+#pregledBody .bal-chip{padding:1px 6px;}
+#pregledBody td:nth-child(13){white-space:nowrap;}
 .table-wrap thead th{white-space:nowrap;}
 
 /* ── MOBILNI ── */
@@ -564,6 +575,13 @@ tr.kupac-first td{border-top:2px solid var(--border2)!important;}
       <input type="text" id="searchInput" placeholder="Pretraži po kupcu ili ugovoru..." oninput="renderPregled()">
       <select id="sortimentFilter" onchange="renderPregled()" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 12px;color:var(--text);font-size:13px">
         <option value="">Svi sortimenti</option>
+      </select>
+      <select id="statusFilter" aria-label="Filter po statusu" onchange="renderPregled()" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 12px;color:var(--text);font-size:13px">
+        <option value="">Svi statusi</option>
+        <option value="ok">✓ OK</option>
+        <option value="low">⚠ Malo</option>
+        <option value="done">≈ Iscrpljeno</option>
+        <option value="over">⛔ Prekoračeno</option>
       </select>
       <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
       <label id="desktopToggleWrap"><input type="checkbox" id="desktopToggle" checked onchange="toggleDesktopView(this.checked)"> 🖥 Desktop</label>
@@ -648,9 +666,11 @@ tr.kupac-first td{border-top:2px solid var(--border2)!important;}
       <select id="ppOdjelDelSelect" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 12px;color:var(--text);font-size:13px;min-width:180px">
         <option value="">— Odaberi odjel —</option>
       </select>
+      <button class="btn btn-secondary" onclick="archiveWholeOdjel()">🗄 Arhiviraj odjel</button>
       <button class="btn btn-danger" onclick="deleteWholeOdjel()">🗑 Obriši odjel</button>
     </div>
     <div id="pretprodajaList"></div>
+    <div id="arhivaPPWrap" style="margin-top:20px"></div>
 
     <!-- BRZI UNOS SVIH KLASA -->
     <div class="form-section" style="margin-top:20px" id="bulkPPSection">
@@ -1158,6 +1178,7 @@ let dispozicije  = [];
 let otpreme      = [];
 let pretprodaje  = [];
 let arhiva       = [];
+let arhivaPP     = [];
 let kupacList    = [];
 let primkaOdjeli = [];
 let rasporedRows = [];
@@ -1165,6 +1186,14 @@ let pendingOtp   = null;
 let db, fs;
 let sortCol = null;   // null = abecedno po kupcu
 let sortDir = 1;      // 1 = asc, -1 = desc
+// Zapamti sortiranje između otvaranja aplikacije
+try {
+  const saved = JSON.parse(localStorage.getItem('pregledSort') || 'null');
+  if (saved && ['kupac','datum','tc','rud','cd','cc','tl','fl','oc','od'].includes(saved.col)) {
+    sortCol = saved.col;
+    sortDir = saved.dir === -1 ? -1 : 1;
+  }
+} catch { /* localStorage nedostupan ili neispravan zapis — ostaje default */ }
 const TAB_NAMES = ['pregled','nova','pretprodaja','otprema','hist-disp','historija','potrosene','raspored','neiskoristene'];
 
 function sortBy(col) {
@@ -1174,6 +1203,7 @@ function sortBy(col) {
     sortCol = col;
     sortDir = 1; // prvi klik uzlazno, drugi silazno
   }
+  try { localStorage.setItem('pregledSort', JSON.stringify({ col: sortCol, dir: sortDir })); } catch { /* nije kritično */ }
   document.querySelectorAll('.sortable').forEach(th => th.classList.remove('sort-asc','sort-desc'));
   const th = document.getElementById('th-' + col);
   if (th) th.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
@@ -1276,6 +1306,11 @@ async function initFirebase() {
     pretprodaje = snap.docs.map(d => ({id: d.id, ...d.data()}));
     pretprodaje.sort((a,b) => (a.kupac||'').localeCompare(b.kupac||'') || (a.datum||'').localeCompare(b.datum||''));
     renderAll();
+  });
+
+  fs.onSnapshot(fs.collection(db, 'arhiva_pretprodaja'), snap => {
+    arhivaPP = snap.docs.map(d => ({id: d.id, ...d.data()}));
+    renderArhivaPP();
   });
 
   fs.onSnapshot(fs.collection(db, 'arhiva_dispozicija'), snap => {
@@ -1508,13 +1543,25 @@ async function fbDelRasp(id) {
 // Bez cache parametra ponašanje je identično kao prije (svaki poziv računa iznova) —
 // nema rizika od zastarjelih vrijednosti za pozive koji NE prosljeđuju cache
 // (npr. transferDebtAndCleanup s tek izmijenjenom dispozicijom).
+// Indeks otprema po disp_id. Gradi se jednom za svaki novi `otpreme` niz (listener
+// uvijek dodjeljuje novi niz), pa render ne skenira sve otpreme za svaku dispoziciju.
+let _otpIdxSrc = null, _otpIdx = new Map();
+function otpremeZa(dispId) {
+  if (_otpIdxSrc !== otpreme) {
+    _otpIdx = new Map();
+    otpreme.forEach(o => { const a = _otpIdx.get(o.disp_id); if (a) a.push(o); else _otpIdx.set(o.disp_id, [o]); });
+    _otpIdxSrc = otpreme;
+  }
+  return _otpIdx.get(dispId) || [];
+}
+
 function getBalance(disp, cache) {
   if (cache && cache.has(disp.id)) return cache.get(disp.id);
   const _today = new Date(); _today.setHours(0,0,0,0);
   const _todayStr = localDateStr(_today);
   const spent = {tc:0,rud:0,cd:0,cc:0,tl:0,fl:0,oc:0,od:0};
-  otpreme
-    .filter(o => o.disp_id === disp.id && (!o.datum || o.datum <= _todayStr))
+  otpremeZa(disp.id)
+    .filter(o => !o.datum || o.datum <= _todayStr)
     .forEach(o => { FIELDS.forEach(f => spent[f] += (o[f]||0)); });
   const bal = {};
   FIELDS.forEach(f => bal[f] = r2((disp[f]||0) - spent[f]));
@@ -1632,7 +1679,9 @@ function renderPregled() {
       FIELDS.map(f => `<option value="${f}">${FL[f]}</option>`).join('');
   }
   const sortimentFilterVal = sortFilterEl?.value || '';
+  const statusFilterVal = document.getElementById('statusFilter')?.value || '';
 
+  if (sortCol) document.getElementById('th-' + sortCol)?.classList.add(sortDir === 1 ? 'sort-asc' : 'sort-desc');
   // Postavi indikator ako nije ništa odabrano (default: kupac A-Z)
   if (!sortCol) {
     document.querySelectorAll('.sortable').forEach(th => th.classList.remove('sort-asc','sort-desc'));
@@ -1653,6 +1702,7 @@ function renderPregled() {
     if (sortimentFilterVal && !(d[sortimentFilterVal] > 0)) return; // filter: samo dispozicije koje imaju odabrani sortiment
     const st = balStatus(d, _balCache);
     if (st === 'empty') return; // bez definiranih kolicina — ignoriraj
+    if (statusFilterVal && st !== statusFilterVal) return;
     // Sakrij SAMO ako je iscrpljena I postoji druga dispozicija istog kupca
     // za isti sortiment koja pokriva dug (briše se u dnevnom cleanup-u).
     // Ako je ovo JEDINA dispozicija za taj sortiment, isReplaced() vraća
@@ -1706,7 +1756,7 @@ function renderPregled() {
       if (isNewGroup) grpIdx++;
       const bal    = getBalance(d, _balCache);
       const st     = balStatus(d, _balCache);
-      const oCount = otpreme.filter(o => o.disp_id === d.id).length;
+      const oCount = otpremeZa(d.id).length;
       const rowCls = [grpIdx % 2 ? 'grp-b' : 'grp-a', isNewGroup ? 'kupac-first' : '', d.id === selectedDispId ? 'selected' : ''].filter(Boolean).join(' ');
       html += `<tr class="${rowCls}" data-id="${d.id}">
         <td class="kupac">${isNewGroup ? `<span class="kupac-link" onclick="showKupacOtpreme('${kupac.replace(/'/g,"\\'")}')" title="Prikaži zadnje otpreme (30 dana)">${kupac}</span>` : ''}</td>
@@ -1721,9 +1771,9 @@ function renderPregled() {
         <td>${d.fl  ? fmtBal(bal.fl,  d.fl)  : ''}</td>
         <td>${d.oc  ? fmtBal(bal.oc,  d.oc)  : ''}</td>
         <td>${d.od  ? fmtBal(bal.od,  d.od)  : ''}</td>
-        <td>${stChips[st]||''} ${oCount>0?`<span style="font-size:11px;color:var(--muted)">(${oCount} otp.)</span>`:''}</td>
+        <td>${stChips[st]||''} ${oCount>0?`<span style="font-size:11px;color:var(--muted)" title="Broj otprema: ${oCount}">(${oCount})</span>`:''}</td>
         <td style="white-space:nowrap">
-          <button class="edit-disp-btn" onclick="editDisp('${d.id}')" title="Uredi">✏️ Edit</button>
+          <button class="edit-disp-btn" onclick="editDisp('${d.id}')" title="Uredi">✏️</button>
           <button class="del-disp-btn" onclick="deleteDisp('${d.id}')" title="Obriši">🗑</button>
         </td>
       </tr>`;
@@ -1758,7 +1808,7 @@ function renderPregled() {
   flatRows.forEach(({kupac, disp: d}) => {
       const bal    = getBalance(d, _balCache);
       const st     = balStatus(d, _balCache);
-      const oCount = otpreme.filter(o => o.disp_id === d.id).length;
+      const oCount = otpremeZa(d.id).length;
       const nonZero = FIELDS.filter(f => d[f]);
       const datFmt  = d.datum ? d.datum.slice(5).split('-').reverse().join('.') + '.' + d.datum.slice(2,4) : '—';
       mhtml += `<div class="mob-card">
@@ -1834,7 +1884,7 @@ function renderStatusBar(dispCount, kupacCount, bal) {
     <div class="divider"></div>
     <div class="stat"><div class="sl">Kupaca</div><div class="sv yellow">${kupacCount}</div></div>
     <div class="divider"></div>
-    <div class="stat"><div class="sl">Ukupno dispozicija</div><div class="sv yellow">${tO.toFixed(2)} m³</div></div>
+    <div class="stat"><div class="sl">Ukupno</div><div class="sv yellow">${tO.toFixed(2)} m³</div></div>
     ${sortHtml}`;
 }
 
@@ -2853,6 +2903,7 @@ async function doSync() {
     // inače više redova istog kupca vidi isto početno stanje (lokalne otpreme
     // se ne ažuriraju dok petlja traje) i svaki uzme istu preostalu količinu.
     const syncSpent = {};
+    const ppSvi = [...pretprodaje, ...arhivaPP]; // aktivni imaju prednost
 
     // Brojač ponavljanja ključeva u ovom runu: dva stvarno identična reda
     // (isti datum/kupac/količine) dobiju _r2, _r3... umjesto tihog preskakanja.
@@ -2875,14 +2926,16 @@ async function doSync() {
       // ── PRETPRODAJA ROUTING ────────────────────────────
       // Automatski: ako sheet red ima ODJEL koji postoji u pretprodajama → PP routing
       const rowOdjel = (cs(row, 'ODJEL') || '').trim();
-      const ppOdjelSet = new Set(pretprodaje.map(p => p.odjel).filter(Boolean));
+      // Arhivirani odjeli se i dalje računaju kao pretprodaja — inače bi zakašnjela
+      // otprema (ili ponovni sync istog datuma) skinula količinu s redovnih dispozicija.
+      const ppOdjelSet = new Set(ppSvi.map(p => p.odjel).filter(Boolean));
       const activeOdjel = ppOdjelSet.has(rowOdjel) ? rowOdjel : '';
 
       if (activeOdjel) {
         for (const pm of PP_KLASA_MAP) {
           const qty = cv(row, pm.sheetCol);
           if (qty <= 0) continue;
-          const ppEntry = pretprodaje.find(p =>
+          const ppEntry = ppSvi.find(p =>
             kupacMatch(p.kupac, kupacRaw)
               && p.odjel === activeOdjel
               && p.klasa === pm.klasa
@@ -3128,6 +3181,26 @@ function getPPGroups() {
   return grouped;
 }
 
+// Koliko je odjela otpremljeno (svi kupci/klase zajedno)
+function ppOdjelProgress(odjel) {
+  let orig = 0, ostalo = 0;
+  pretprodaje.filter(p => p.odjel === odjel).forEach(p => {
+    const bal = getBalance(p);
+    FIELDS.forEach(f => { orig += p[f]||0; ostalo += Math.max(0, bal[f]); });
+  });
+  return { pct: orig > 0 ? Math.min(100, Math.max(0, 100 * (1 - ostalo / orig))) : 0, ostalo: r2(ostalo) };
+}
+
+function ppProgressHtml(odjel) {
+  if (!odjel) return '';
+  const { pct, ostalo } = ppOdjelProgress(odjel);
+  const gotovo = pct >= 99;
+  const arg = odjel.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
+  return `<span class="pp-prog" title="Preostalo ${ostalo} m³"><i style="width:${pct.toFixed(1)}%"></i></span>
+    <span style="font-size:12px;color:var(--muted)">${gotovo ? '✓ ' : ''}${Math.floor(pct)}% otpremljeno</span>
+    ${gotovo ? `<button class="btn btn-secondary btn-sm" onclick="archiveWholeOdjel('${arg}')">🗄 Arhiviraj odjel</button>` : ''}`;
+}
+
 function ppGroupHeaderHtml(gi, r0, sviBrojevi, datFmt) {
   return `
     <span style="font-family:Syne,sans-serif;font-weight:800;font-size:16px;color:var(--text)">${r0.kupac}</span>
@@ -3136,6 +3209,7 @@ function ppGroupHeaderHtml(gi, r0, sviBrojevi, datFmt) {
     ${r0.odjel ? `<span style="font-size:13px;color:var(--accent);font-weight:600">🌲 Odjel ${r0.odjel}</span>` : ''}
     <span style="font-size:12px;color:var(--muted)">Ugovor: <strong style="color:var(--text)">${r0.ugovor||'—'}</strong></span>
     <button class="edit-disp-btn" onclick="editGroupInfo(${gi})" title="Uredi kupca, broj dispozicije i ugovor">✏️ Uredi</button>
+    ${ppProgressHtml(r0.odjel)}
   `;
 }
 
@@ -3614,6 +3688,73 @@ async function deleteWholeOdjel() {
   showToast(`🗑 Odjel "${odjel}" obrisan (${entries.length} redova)`, 'success');
 }
 
+// Arhiviraj odjel: premješta redove u arhivu. Otpreme ostaju u historiji s istim
+// disp_id, pa se vraćanjem odjela stanje samo ponovo poveže.
+async function archiveWholeOdjel(odjelArg) {
+  const sel   = document.getElementById('ppOdjelDelSelect');
+  const odjel = odjelArg || (sel ? sel.value : '');
+  if (!odjel) { showToast('Odaberite odjel koji želite arhivirati!', 'error'); return; }
+  const entries = pretprodaje.filter(p => p.odjel === odjel);
+  if (!entries.length) { showToast('Nema unosa za odabrani odjel!', 'error'); return; }
+  const ids = new Set(entries.map(p => p.id));
+  const otps = otpreme.filter(o => ids.has(o.disp_id));
+  const remaining = entries.reduce((s,p) => { const b = getBalance(p); return s + FIELDS.reduce((a,f) => a + Math.max(b[f],0), 0); }, 0);
+  const msg = `Arhiviraj odjel "${odjel}"?\n\n${entries.length} redova, ${otps.length} otprema` +
+    (remaining > 0.005 ? `\n\n⚠️ Odjel još nije potpuno otpremljen (preostalo ${r2(remaining)} m³).` : '');
+  if (!confirm(msg)) return;
+  try {
+    const at = Date.now();
+    for (const p of entries) {
+      await fs.setDoc(fs.doc(db, 'arhiva_pretprodaja', p.id), {...p, archivedAt: at});
+    }
+    for (const p of entries) await fbDelPretprodaja(p.id);
+    if (sel) sel.value = '';
+    showToast(`🗄 Odjel "${odjel}" arhiviran (${entries.length} redova)`, 'success');
+  } catch (e) {
+    console.error(e);
+    showToast('Greška pri arhiviranju: ' + e.message, 'error');
+  }
+}
+
+async function restoreOdjel(odjel) {
+  const rows = arhivaPP.filter(p => p.odjel === odjel);
+  if (!rows.length || !confirm(`Vrati odjel "${odjel}" u aktivne pretprodaje?`)) return;
+  try {
+    for (const r of rows) {
+      const {archivedAt, ...p} = r;
+      await fbSetPretprodaja(p);
+      await fs.deleteDoc(fs.doc(db, 'arhiva_pretprodaja', r.id));
+    }
+    showToast(`↩ Odjel "${odjel}" vraćen`, 'success');
+  } catch (e) { showToast('Greška: ' + e.message, 'error'); }
+}
+
+async function deleteArchivedOdjel(odjel) {
+  const rows = arhivaPP.filter(p => p.odjel === odjel);
+  if (!rows.length || !confirm(`Trajno obriši arhivirani odjel "${odjel}"?\n\n⚠️ Nakon toga sync više ne zna da je ovo pretprodaja — nove otpreme iz tog odjela skidale bi se s redovnih dispozicija kupca.`)) return;
+  for (const r of rows) await fs.deleteDoc(fs.doc(db, 'arhiva_pretprodaja', r.id));
+  showToast('Obrisano iz arhive', 'success');
+}
+
+function renderArhivaPP() {
+  const el = document.getElementById('arhivaPPWrap');
+  if (!el) return;
+  const byOdjel = {};
+  arhivaPP.forEach(p => (byOdjel[p.odjel] = byOdjel[p.odjel] || []).push(p));
+  const keys = Object.keys(byOdjel);
+  if (!keys.length) { el.innerHTML = ''; return; }
+  const esc = o => o.replace(/'/g, "\\'");
+  el.innerHTML = `<div class="form-section"><h2>🗄 Arhivirani odjeli</h2>` + keys.map(o => {
+    const rows = byOdjel[o];
+    const at = Math.max(...rows.map(r => r.archivedAt||0));
+    const kupci = [...new Set(rows.map(r => r.kupac))].join(', ');
+    return `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+      <b style="min-width:140px">${o}</b><span style="flex:1;color:var(--muted);font-size:13px">${kupci} · ${rows.length} redova · ${new Date(at).toLocaleDateString('bs')}</span>
+      <button class="btn btn-secondary btn-sm" onclick="restoreOdjel('${esc(o)}')">↩ Vrati</button>
+      <button class="del-disp-btn" onclick="deleteArchivedOdjel('${esc(o)}')" title="Obriši trajno">🗑</button></div>`;
+  }).join('') + `</div>`;
+}
+
 function clearPretprodajaForm() {
   ['pp_kupac','pp_broj','pp_odjel','pp_ugovor','pp_klasa','pp_tc','pp_rud','pp_cd','pp_cc','pp_tl','pp_fl','pp_oc','pp_od']
     .forEach(id => { const el = document.getElementById(id); if(el) el.value = ''; });
@@ -3760,7 +3901,7 @@ function toggleDesktopView(isDesktop) {
 }
 
 // Verzija aplikacije: povećati pri svakom izdanju (1.1 → 1.2 → ...)
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.4';
 let selectedDispId = null;
 document.getElementById('pregledBody').addEventListener('click', e => {
     if (e.target.closest('button,a,.kupac-link')) return;
@@ -3770,6 +3911,23 @@ document.getElementById('pregledBody').addEventListener('click', e => {
     selectedDispId = selectedDispId === id ? null : id;
     document.querySelectorAll('#pregledBody tr.selected').forEach(r => r.classList.remove('selected'));
     if (selectedDispId) tr.classList.add('selected');
+});
+// Strelice ↑/↓ pomjeraju oznaku na susjedni red, Esc je skida
+document.addEventListener('keydown', e => {
+    if (!selectedDispId || !['ArrowUp','ArrowDown','Escape'].includes(e.key)) return;
+    if (!document.querySelector('#tab-pregled.active') || document.querySelector('.modal-bg.open')) return;
+    if (e.target.closest?.('input,select,textarea')) return;
+    const rows = [...document.querySelectorAll('#pregledBody tr[data-id]')];
+    const cur  = rows.findIndex(r => r.dataset.id === selectedDispId);
+    if (cur < 0) return;
+    e.preventDefault();
+    if (e.key === 'Escape') { rows[cur].classList.remove('selected'); selectedDispId = null; return; }
+    const next = rows[cur + (e.key === 'ArrowDown' ? 1 : -1)];
+    if (!next) return;
+    rows[cur].classList.remove('selected');
+    next.classList.add('selected');
+    selectedDispId = next.dataset.id;
+    next.scrollIntoView({ block: 'nearest' });
 });
 document.getElementById('appVersion').textContent = 'Verzija ' + APP_VERSION;
 
