@@ -8,10 +8,11 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 
+// Domena je zajednička za više aplikacija: briše se samo vlastiti keš.
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('disp-') && k !== CACHE).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
